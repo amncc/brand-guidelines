@@ -20,6 +20,16 @@ const nf = new Intl.NumberFormat(lang === 'fa' ? 'fa-IR' : 'en', { minimumIntege
 const fullTitle = `${title} — ${tx(b.brand.name, lang)}`;
 const mdFile = lang === 'fa' ? 'brand.fa.md' : 'brand.md';
 const mark = assetUrl(id, b.brand.mark ?? b.brand.favicon ?? b.tokens.logos[0].files.svg);
+const suggest = {
+  g: { colors: t(lang, 'sgColors'), fonts: t(lang, 'sgFonts'), downloads: t(lang, 'sgDownloads'), sections: t(lang, 'sgSections'), guide: t(lang, 'sgGuide') },
+  colors: b.tokens.colors.map((c) => ({ n: tx(c.name, lang), hex: c.hex.toUpperCase(), u: chapterUrl(id, lang, 'color') + '#palette' })),
+  fonts: b.tokens.fonts.map((f) => ({ n: f.family, css: `'${f.cssFamily}', ${f.fallback ?? 'sans-serif'}`, s: f.script === 'arabic' ? 'اب' : 'Aa', u: chapterUrl(id, lang, 'typography') + '#families' })),
+  downloads: [
+    { n: t(lang, 'brandKit'), e: 'ZIP', u: url(`${id}/brand-kit.zip`) },
+    ...b.tokens.logos.map((lg) => ({ n: tx(lg.name, lang), e: 'SVG', u: assetUrl(id, lg.files.svg) })),
+    { n: mdFile, e: 'MD', u: url(`${id}/${mdFile}`) },
+  ],
+};
 const essLogos = b.tokens.logos.filter((l) => l.pattern);
 const curTitle = chapter ? titleOf(chapter) : t(lang, 'guide');
 const icon = {
@@ -28,6 +38,8 @@ const icon = {
   dl: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>',
   copy: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>',
   close: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  menu: '<svg class="i-open" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg>',
+  close2: '<svg class="i-close" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
 };
 ---
 <!doctype html>
@@ -79,12 +91,8 @@ const icon = {
     </div>
   </aside>
 
-  <header class="mbar">
-    <button type="button" class="mbar-open" data-side-open aria-controls="sidebar" aria-expanded="false" aria-label={`${t(lang, 'showSide')} — ${curTitle}`}>
-      <Fragment set:html={icon.side} /><span class="mbar-brand">{tx(b.brand.name, lang)}</span><span aria-hidden="true">/</span><span class="mbar-cur">{curTitle}</span>
-    </button>
-    <button type="button" class="ibtn" data-search-open aria-label={t(lang, 'search')} set:html={icon.search} />
-  </header>
+  <button type="button" class="side-show" data-side-toggle aria-label={`${t(lang, 'showSide')} — ${curTitle}`}><Fragment set:html={icon.side} /><span>{tx(b.brand.name, lang)}</span><span class="sep" aria-hidden="true">/</span><span class="cur">{curTitle}</span></button>
+  <button type="button" class="menu-fab" data-side-open aria-controls="sidebar" aria-expanded="false" aria-label={t(lang, 'showSide')}><Fragment set:html={icon.menu} /><Fragment set:html={icon.close2} /></button>
 
   <main id="main" tabindex="-1"><slot /></main>
 
@@ -111,6 +119,7 @@ const icon = {
     <div class="search-box">
       <label class="search-field"><Fragment set:html={icon.search} /><input type="search" placeholder={t(lang, 'searchPh')} data-search-input autocomplete="off" /><kbd>Esc</kbd></label>
       <ol class="search-results" data-search-results data-empty={t(lang, 'noResults')}></ol>
+      <script type="application/json" data-search-suggest set:html={JSON.stringify(suggest).replace(/</g, '\\u003c')} />
     </div>
   </div>
 

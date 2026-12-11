@@ -1,41 +1,19 @@
 ---
+// صفحه‌ی اصلی هر زبان = فصل اول با کاور (مثل Joisti: کاور همان هیروی «معرفی» است)
 import Guide from '../../../layouts/Guide.astro';
-import { chapterList, hexOf, listBrands, loadBrand, logoFile, tx } from '../../../lib/brand';
-import { formatDate, num, t, type Lang } from '../../../lib/i18n';
-import { assetUrl, chapterUrl } from '../../../lib/paths';
+import Chapter from '../../../components/Chapter.astro';
+import { listBrands, loadBrand, loadChapter } from '../../../lib/brand';
+import { renderChapter } from '../../../lib/markdown';
+import { t, type Lang } from '../../../lib/i18n';
 export function getStaticPaths() {
   return listBrands().flatMap((brand) => loadBrand(brand).brand.languages.map((lang) => ({ params: { brand, lang } })));
 }
 const b = loadBrand(Astro.params.brand!);
 const lang = Astro.params.lang as Lang;
-const chapters = chapterList(b, lang);
-const nf = new Intl.NumberFormat(lang === 'fa' ? 'fa-IR' : 'en', { minimumIntegerDigits: 2, useGrouping: false });
-const coverColors = (b.theme.cover.colors ?? []).map((c) => hexOf(b, c)).join(',');
-const wm = b.tokens.logos[0];
-const arrow = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
-const parts = b.parts ?? [{ title: { fa: '', en: '' }, chapters: b.chapters }];
+const id = b.chapters[0];
+const ch = loadChapter(b.brand.id, id, lang)!;
+const r = renderChapter(b, ch.lang, ch.body);
 ---
-<Guide b={b} lang={lang} title={t(lang, 'guide')} cover>
-  <section class="cover">
-    <canvas class="dither cover-media" data-dither={coverColors} data-seed="1" data-animate aria-hidden="true"></canvas>
-    <div class="cover-top">
-      <img class="cover-logo" src={assetUrl(b.brand.id, logoFile(wm))} alt={b.brand.name.en} />
-      <p class="cover-date">{t(lang, 'version')} {num(lang, b.brand.version)} · {formatDate(lang, String(b.brand.updated))}</p>
-    </div>
-    <div class="cover-inner">
-      <h1 class="cover-title"><span class="mask"><span>{lang === 'fa' ? 'گایدلاین' : 'Brand'}</span></span><span class="mask"><span>{lang === 'fa' ? 'برند' : 'Guidelines'}</span></span></h1>
-      {b.brand.tagline && <p class="cover-tagline">{tx(b.brand.name, lang)} — {tx(b.brand.tagline, lang)}</p>}
-      <a class="btn btn-solid cover-start" href={chapterUrl(b.brand.id, lang, b.chapters[0])}>{t(lang, 'start')} <span class="arr" set:html={arrow} /></a>
-    </div>
-  </section>
-  <section class="toc">
-    {parts.map((p) => (
-      <div class="toc-part reveal">
-        {tx(p.title, lang) && <p class="toc-label">{tx(p.title, lang)}</p>}
-        <ol>{p.chapters.filter((c) => b.chapters.includes(c)).map((c) => { const k = b.chapters.indexOf(c); return (
-          <li><a href={chapterUrl(b.brand.id, lang, c)}><span class="n">{nf.format(k + 1)}</span><span class="tt">{chapters[k].title}</span><span class="arr" set:html={arrow} /></a></li>
-        ); })}</ol>
-      </div>
-    ))}
-  </section>
+<Guide b={b} lang={lang} chapter={id} title={t(lang, 'guide')} sections={r.sections} cover>
+  <Chapter b={b} lang={lang} id={id} ch={ch} html={r.html} />
 </Guide>

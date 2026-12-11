@@ -132,14 +132,14 @@ export function renderChapter(b: Brand, lang: Lang, body: string): Rendered {
     const nodes: any[] = [];
     if (lead.length) {
       const lt = lead.filter((c) => !isMedia(c)); const lm = lead.filter(isMedia);
-      nodes.push(el('sec sec-lead reveal', [
+      nodes.push(el('sec sec-lead', [
         { type: 'html', value: `<p class="sec-label">${t(lang, 'overview')}</p>` },
         el('lead-text', lt), ...(lm.length ? [el('sec-media', lm)] : []),
       ], 'section'));
     }
     for (const s of out) {
       const id = s.head.data.hProperties.id;
-      nodes.push(el(`sec reveal${s.text.length ? '' : ' no-text'}`, [
+      nodes.push(el(`sec${s.text.length ? '' : ' no-text'}`, [
         el('sec-row', [el('sec-head', [s.head]), ...(s.text.length ? [el('sec-text', s.text)] : [])]),
         ...(s.media.length ? [el('sec-media', s.media)] : []),
       ], 'section', { 'aria-labelledby': id }));

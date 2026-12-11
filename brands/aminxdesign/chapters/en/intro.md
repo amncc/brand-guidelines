@@ -33,15 +33,16 @@ So it is clear what is final, every part of the guide has one of two states.
 
 | Part | State |
 |---|---|
-| Wordmark, six core colours, brand typefaces, tagline, about text | Amin's decision, from the brand asset folder |
+| Wordmark, six core colours, brand typefaces, tagline, the AXD abbreviation, about text | Amin's decision, from the brand asset folder |
 | Colour names and proportions, two neutrals (Ink and Paper) | Proposal |
-| AX symbol, app icon, lockups and minimum sizes | Proposal |
+| AXD symbol drawing, app icon, lockups and minimum sizes | Proposal |
 | Strategy, voice and tone, motion, photography and illustration principles | Proposal |
 | Renders, illustrations, icons and mockups | Temporary samples made by Claude until Amin's own work arrives |
 
 ## Version and changes {#changelog}
 
 :::timeline
+- **2026-12-11** Version 0.4: Joisti-style shell rebuild (sidebar, dithered hero, sections, pager, cover, mobile menu, entrance motion), neutral chrome and the AXD symbol.
 - **2026-12-11** Version 0.3: fifteen chapters, search, Essentials drawer, brand kit download, symbol and app icon, renders, illustration, icons, mockups and a pattern maker.
 - **2026-12-11** Version 0.2: the brand's real logo, palette, fonts and about text from the asset folder.
 - **2026-12-11** Version 0.1: first version of the living guide, with temporary content.

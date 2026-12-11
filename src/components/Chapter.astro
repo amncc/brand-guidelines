@@ -1,0 +1,51 @@
+---
+// یک فصل کامل: هیرو (یا کاور برای فصل اول)، بدنه، پیمایش قبل/بعد.
+// هم صفحه‌ی اصلی زبان (/fa/) و هم صفحه‌ی هر فصل از این استفاده می‌کنند.
+import type { Brand } from '../lib/brand';
+import { chapterList, hexOf, logoFile, tx } from '../lib/brand';
+import { formatDate, t, type Lang } from '../lib/i18n';
+import { assetUrl, chapterUrl } from '../lib/paths';
+import type { Chapter as Ch } from '../lib/brand';
+
+interface Props { b: Brand; lang: Lang; id: string; ch: Ch; html: string }
+const { b, lang, id, ch, html } = Astro.props;
+const list = chapterList(b, lang);
+const i = b.chapters.indexOf(id);
+const prev = i > 0 ? list[i - 1] : null;
+const next = i < list.length - 1 ? list[i + 1] : null;
+const nf = new Intl.NumberFormat(lang === 'fa' ? 'fa-IR' : 'en', { minimumIntegerDigits: 2, useGrouping: false });
+const pairs = b.theme.hero ?? [b.theme.cover.colors ?? []];
+const hero = (pairs[i % pairs.length] ?? []).map((c) => hexOf(b, c)).join(',');
+const coverColors = (b.theme.cover.colors ?? []).map((c) => hexOf(b, c)).join(',');
+const isCover = i === 0;
+const coverLogo = b.tokens.logos.find((l) => l.id === 'wordmark') ?? b.tokens.logos[0];
+const coverVariant = coverLogo.variants?.find((v) => v.color === 'paper' || v.color === 'white') ?? coverLogo.variants?.[0];
+const arrow = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+---
+<article class="chapter" data-chapter={id}>
+  {isCover ? (
+    <header class="cover">
+      <canvas class="dither cover-media" data-dither={coverColors} data-seed="1" data-animate aria-hidden="true"></canvas>
+      <div class="cover-top">
+        <img class="cover-logo" src={assetUrl(b.brand.id, logoFile(coverLogo, coverVariant?.color))} alt={tx(b.brand.name, lang)} />
+        <p class="cover-date">{t(lang, 'updated')} {formatDate(lang, String(b.brand.updated))}</p>
+      </div>
+      <div class="cover-inner">
+        <h1 class="cover-title"><span class="mask"><span>{lang === 'fa' ? 'گایدلاین' : 'Brand'}</span></span><span class="mask"><span>{lang === 'fa' ? 'برند' : 'Guidelines'}</span></span></h1>
+      </div>
+    </header>
+  ) : (
+    <header class="hero">
+      <canvas class="dither hero-media" data-dither={hero} data-seed={i + 3} data-animate aria-hidden="true"></canvas>
+      <div class="hero-inner">
+        <h1 class="hero-title"><span class="mask"><span>{ch.title}</span></span></h1>
+      </div>
+    </header>
+  )}
+  {ch.fallbackFrom && <p class="untranslated"><span class="badge">{t(lang, 'untranslated')}</span> {t(lang, 'untranslatedNote')}</p>}
+  <div class="ch-body" lang={ch.lang} dir={ch.lang === 'fa' ? 'rtl' : 'ltr'} set:html={html} />
+  <nav class="pager" aria-label={t(lang, 'chapters')}>
+    {prev ? <a class="pg pg-prev" href={chapterUrl(b.brand.id, lang, prev.id)}><span class="pg-row"><span class="pg-n">{nf.format(i)}</span><span class="pg-t">{prev.title}</span></span><span class="pg-a" set:html={arrow} /></a> : <span class="pg pg-empty"></span>}
+    {next ? <a class="pg pg-next" href={chapterUrl(b.brand.id, lang, next.id)}><span class="pg-row"><span class="pg-n">{nf.format(i + 2)}</span><span class="pg-t">{next.title}</span></span><span class="pg-a" set:html={arrow} /></a> : <span class="pg pg-empty"></span>}
+  </nav>
+</article>

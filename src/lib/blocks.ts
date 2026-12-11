@@ -35,7 +35,7 @@ function colorVals(c: Color) {
 function tile(b: Brand, l: Lang, c: Color, cls = '') {
   const v = colorVals(c);
   return `<button type="button" class="tile ${cls}" style="--sw:${c.hex};--fg:${fgOn(c.hex)};--w:${Math.max(c.usage ?? 0.05, 0.05)}" data-copy="${v.hex}" data-hex="${v.hex}" data-rgb="${v.rgb}" data-cmyk="${v.cmyk}" data-done="${esc(t(l, 'copied'))}">
-    <span class="tile-name">${esc(tx(c.name, l))}${ph(l, c.placeholder)}</span>
+    <span class="tile-name">${esc(tx(c.name, l))}${prop(l, c.placeholder)}</span>
     <span class="tile-val"><code dir="ltr" data-val>${v.hex}</code><span class="tile-copy">${t(l, 'copy')}</span></span></button>`;
 }
 function colorPalette({ b, l, a }: Ctx) {
@@ -74,8 +74,10 @@ function combo(b: Brand, l: Lang, bg: Color, f1: Color, f2: Color | undefined, b
   const r = contrast(f1.hex, bg.hex);
   const cap = f2 ? (l === 'fa' ? `${tx(f1.name, l)} و ${tx(f2.name, l)} روی ${tx(bg.name, l)}` : `${tx(f1.name, l)} and ${tx(f2.name, l)} on ${tx(bg.name, l)}`)
                  : (l === 'fa' ? `${tx(f1.name, l)} روی ${tx(bg.name, l)}` : `${tx(f1.name, l)} on ${tx(bg.name, l)}`);
-  return `<figure class="cb${bad ? ' cb-bad' : ''}"><div class="cb-disc" style="background:${bg.hex}"><span class="cb-g" style="color:${f1.hex}">${glyph(l)}</span>${f2 ? `<i class="cb-mark" style="background:${f2.hex};--m:url('${markOf(b)}')"></i>` : ''}</div>
-    <figcaption>${esc(cap)}<small dir="ltr">${num(l, r.toFixed(1))}:1</small></figcaption></figure>`;
+  // مثل Joisti: نشانه‌ی برند در یک یا دو رنگ روی دایره‌ی رنگ زمینه؛ نسبت کنتراست در راهنمای شناور
+  const m = `--m:url('${markOf(b)}')`;
+  return `<figure class="cb${bad ? ' cb-bad' : ''}" title="${esc(cap)} · ${num(l, r.toFixed(1))}:1"><div class="cb-disc${f2 ? ' two' : ''}" style="background:${bg.hex}"><i class="cb-mark" style="background:${f1.hex};${m}"></i>${f2 ? `<i class="cb-mark" style="background:${f2.hex};${m}"></i>` : ''}</div>
+    <figcaption>${esc(cap)}</figcaption></figure>`;
 }
 function colorCombos({ b, l, a }: Ctx) {
   const cs = b.tokens.colors; const max = parseInt(a.max ?? '10');
@@ -83,7 +85,7 @@ function colorCombos({ b, l, a }: Ctx) {
   for (const bg of [...cs].sort((x, y) => (y.usage ?? 0) - (x.usage ?? 0))) {
     const fgs = cs.filter((c) => c !== bg && contrast(c.hex, bg.hex) >= 4.5).sort((x, y) => contrast(y.hex, bg.hex) - contrast(x.hex, bg.hex));
     if (!fgs.length) continue;
-    out.push(combo(b, l, bg, fgs[0], fgs.find((f) => f !== fgs[0] && contrast(f.hex, fgs[0].hex) > 1.15)));
+    out.push(combo(b, l, bg, fgs[0], undefined));
     if (out.length >= max) break;
   }
   return `<div class="blk combos">${out.join('')}</div>`;
@@ -131,7 +133,7 @@ function logoPairs({ b, l, a }: Ctx) {
   const lg = logoById(b, a.logo);
   const pairs = list(a.pairs) ?? lg.pairs ?? [];
   return `<div class="blk logo-pairs">${pairs.map((p) => { const [c, on] = p.split('@');
-    return `<figure class="lp" style="background:${color(b, on).hex}"><img src="${assetUrl(b.brand.id, logoFile(lg, c))}" alt=""><figcaption style="color:${fgOn(color(b, on).hex)}">${esc(l === 'fa' ? `${cname(b, l, c)} روی ${cname(b, l, on)}` : `${cname(b, l, c)} on ${cname(b, l, on)}`)}</figcaption></figure>`; }).join('')}</div>`;
+    return `<figure class="lp" style="background:${color(b, on).hex}"><img src="${assetUrl(b.brand.id, logoFile(lg, c))}" alt=""><figcaption class="sr">${esc(l === 'fa' ? `${cname(b, l, c)} روی ${cname(b, l, on)}` : `${cname(b, l, c)} on ${cname(b, l, on)}`)}</figcaption></figure>`; }).join('')}</div>`;
 }
 function clearSpace({ b, l, a }: Ctx) {
   const ls = (list(a.logos) ?? [b.tokens.logos[0].id]).map((id) => logoById(b, id));

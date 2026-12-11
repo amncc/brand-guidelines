@@ -14,7 +14,7 @@ brand:
     en: "3D Artist & Visual Designer"
   languages: [fa, en]
   defaultLanguage: fa
-  version: "0.3"
+  version: "0.4"
   updated: 2026-12-11            # همیشه ISO؛ موتور در fa شمسی نشان می‌دهد
   website: https://aminxdesign.com
   favicon: assets/logo/app-icon.svg
@@ -24,24 +24,24 @@ brand:
 
 theme:                           # «پوسته» — تنها جایی که گاید دوم با این یکی فرق می‌کند
   mode: dark                     # dark | light
-  background: { ref: colors.midnight }
-  surface: { hex: "#172C34" }    # رنگ رابط، نه توکن برند: midnight کمی روشن‌تر
-  text: { ref: colors.sand }
-  muted: { ref: colors.stone }
+  background: { hex: "#141414" } # پوسته‌ی خنثی مثل Joisti: رنگ برند فقط در محتوا (v0.4)
+  surface: { hex: "#262626" }    # رنگ رابط، نه توکن برند
+  text: { hex: "#F7F7F5" }
+  muted: { hex: "#9A9A98" }
   accent: { ref: colors.clay }
   cover:
     type: dither                 # image | video | gradient | dither | 3d
-    colors: [midnight, clay, dune]   # برای gradient/dither (دو رنگ یا بیشتر)
+    colors: [ink, midnight, clay, dune]   # برای gradient/dither (دو رنگ یا بیشتر)
   hero:                          # دیتر بالای هر فصل؛ به ترتیب فصل‌ها می‌چرخد (پیشنهاد)
-    - [midnight, clay]
-    - [ink, sand]
-    - [midnight, umber, clay]
-    - [umber, dune]
+    - [ink, midnight, clay, dune]
+    - [ink, umber, clay, sand]
+    - [ink, midnight, stone, sand]
+    - [ink, umber, dune]
   fontRoles:                     # کدام خانواده برای کدام نقش (روی وب)
     display: { fa: fa-serif, en: en-serif }
     body:    { fa: fa-sans,  en: en-sans }
     mono:    en-sans
-  radius: 20                     # px — مثل گوشه‌های پالت رسمی برند
+  radius: 8                      # px — گوشه‌ی کارت‌های رابط (v0.4، مثل Joisti)
   layout: two-column             # two-column | single
 
 tokens:
@@ -167,7 +167,7 @@ tokens:
       minSize: { px: 120, mm: 25 }
       clearSpace: "1x"              # x = ارتفاع حرف A
     - id: symbol
-      name: { fa: "نشانه (AX)", en: "Symbol (AX)" }
+      name: { fa: "نشانه (AXD)", en: "Symbol (AXD)" }
       files: { svg: assets/logo/symbol-sand.svg }
       pattern: assets/logo/symbol-{color}.svg
       variants:
@@ -177,7 +177,7 @@ tokens:
         - { color: umber, on: paper }
       minSize: { px: 24, mm: 6 }
       clearSpace: "0.5x"
-      placeholder: true             # پیشنهاد Claude: «A» و «X» خود لوگوتایپ، کنار هم
+      placeholder: true             # مخفف AXD تصمیم امین؛ طراحی نشانه از «A»، «X» و «D» لوگوتایپ پیشنهاد Claude است
     - id: app-icon
       name: { fa: "آیکن اپ و فاوآیکن", en: "App icon & favicon" }
       files: { svg: assets/logo/app-icon.svg }

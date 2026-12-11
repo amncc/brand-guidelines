@@ -1,9 +1,9 @@
 ---
 import Guide from '../../../layouts/Guide.astro';
-import { chapterList, hexOf, listBrands, loadBrand, loadChapter } from '../../../lib/brand';
+import Chapter from '../../../components/Chapter.astro';
+import { listBrands, loadBrand, loadChapter } from '../../../lib/brand';
 import { renderChapter } from '../../../lib/markdown';
-import { t, type Lang } from '../../../lib/i18n';
-import { chapterUrl } from '../../../lib/paths';
+import type { Lang } from '../../../lib/i18n';
 export function getStaticPaths() {
   return listBrands().flatMap((brand) => { const b = loadBrand(brand);
     return b.brand.languages.flatMap((lang) => b.chapters.map((chapter) => ({ params: { brand, lang, chapter } }))); });
@@ -16,29 +16,7 @@ if (!ch) throw new Error(`فصل «${id}» برای برند ${b.brand.id} فا�
 // اگر ترجمه نبود، متن زبان دیگر با جهت خودش نمایش داده می‌شود
 const r = renderChapter(b, ch.lang, ch.body);
 for (const w of r.warnings) console.warn(`⚠ ${b.brand.id}/${ch.lang}/${id}: ${w}`);
-const list = chapterList(b, lang);
-const i = b.chapters.indexOf(id);
-const prev = i > 0 ? list[i - 1] : null;
-const next = i < list.length - 1 ? list[i + 1] : null;
-const nf = new Intl.NumberFormat(lang === 'fa' ? 'fa-IR' : 'en', { minimumIntegerDigits: 2, useGrouping: false });
-const pairs = b.theme.hero ?? [b.theme.cover.colors ?? []];
-const hero = (pairs[i % pairs.length] ?? []).map((c) => hexOf(b, c)).join(',');
-const arrow = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
 ---
-<Guide b={b} lang={lang} chapter={id} title={ch.title} sections={r.sections}>
-  <article class="chapter" data-chapter={id}>
-    <header class="hero">
-      <canvas class="dither hero-media" data-dither={hero} data-seed={i + 3} data-animate aria-hidden="true"></canvas>
-      <div class="hero-inner">
-        <p class="hero-num">{nf.format(i + 1)}</p>
-        <h1 class="hero-title"><span class="mask"><span>{ch.title}</span></span></h1>
-      </div>
-    </header>
-    {ch.fallbackFrom && <p class="untranslated"><span class="badge">{t(lang, 'untranslated')}</span> {t(lang, 'untranslatedNote')}</p>}
-    <div class="ch-body" lang={ch.lang} dir={ch.lang === 'fa' ? 'rtl' : 'ltr'} set:html={r.html} />
-    <nav class="pager" aria-label={t(lang, 'chapters')}>
-      {prev ? <a class="pg pg-prev" href={chapterUrl(b.brand.id, lang, prev.id)}><span class="pg-n">{nf.format(i)}</span><span class="pg-t">{prev.title}</span><span class="pg-a" set:html={arrow} /></a> : <span class="pg pg-empty"></span>}
-      {next ? <a class="pg pg-next" href={chapterUrl(b.brand.id, lang, next.id)}><span class="pg-n">{nf.format(i + 2)}</span><span class="pg-t">{next.title}</span><span class="pg-a" set:html={arrow} /></a> : <span class="pg pg-empty"></span>}
-    </nav>
-  </article>
+<Guide b={b} lang={lang} chapter={id} title={ch.title} sections={r.sections} cover={b.chapters.indexOf(id) === 0}>
+  <Chapter b={b} lang={lang} id={id} ch={ch} html={r.html} />
 </Guide>

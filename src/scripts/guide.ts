@@ -8,8 +8,16 @@ const LANG = body.dataset.lang ?? 'fa';
 const RTL = root.dir === 'rtl';
 
 // ───────── ظاهر شدن با اسکرول ─────────
-const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
-$$('.reveal').forEach((el) => io.observe(el));
+// مثل Joisti: متن سکشن‌ها جدا وارد می‌شود و کارت‌های هر شبکه پشت سر هم
+const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -6% 0px' });
+$$('.sec-label, .lead-text, .sec-head, .sec-text').forEach((el) => el.classList.add('reveal'));
+$$('.sec-media > *').forEach((el) => {
+  const kids = Array.from(el.children).filter((k) => !(k instanceof HTMLScriptElement));
+  const grid = getComputedStyle(el).display.includes('grid') && kids.length >= 3 && kids.length <= 40;
+  if (grid) { el.classList.add('stagger'); kids.forEach((k, i) => (k as HTMLElement).style.setProperty('--i', String(Math.min(i, 12)))); }
+  else el.classList.add('reveal');
+});
+$$('.reveal, .stagger').forEach((el) => io.observe(el));
 
 // ───────── کپی ─────────
 async function copyText(s: string) {
@@ -108,7 +116,7 @@ const side = $('#sidebar'); const ess = $('#essentials'); const scrim = $('[data
 const essBtn = $('[data-ess-open]'); const sideOpen = $('[data-side-open]');
 const mobile = () => matchMedia('(max-width: 960px)').matches;
 function closeDrawers() {
-  side?.classList.remove('open'); sideOpen?.setAttribute('aria-expanded', 'false');
+  side?.classList.remove('open'); sideOpen?.setAttribute('aria-expanded', 'false'); root.classList.remove('sheet-open');
   if (ess) { ess.classList.remove('open'); ess.inert = true; } essBtn?.setAttribute('aria-expanded', 'false');
   if (scrim) scrim.hidden = true;
 }
@@ -120,13 +128,14 @@ $('[data-ess-close]')?.addEventListener('click', () => { closeDrawers(); essBtn?
 sideOpen?.addEventListener('click', () => {
   if (!mobile() && root.classList.contains('side-hidden')) { setSideHidden(false); return; }
   const open = !side!.classList.contains('open'); closeDrawers();
-  if (open) { side!.classList.add('open'); scrim!.hidden = false; sideOpen.setAttribute('aria-expanded', 'true'); }
+  if (open) { side!.classList.add('open'); if (!mobile()) scrim!.hidden = false; sideOpen.setAttribute('aria-expanded', 'true'); }
+  root.classList.toggle('sheet-open', open && mobile());
 });
 function setSideHidden(h: boolean) {
   root.classList.toggle('side-hidden', h);
   try { localStorage.setItem('side-hidden', h ? '1' : '0'); } catch { /* حالت خصوصی */ }
 }
-$('[data-side-toggle]')?.addEventListener('click', () => { if (mobile()) closeDrawers(); else setSideHidden(true); });
+$$('[data-side-toggle]').forEach((b) => b.addEventListener('click', () => { if (mobile()) closeDrawers(); else setSideHidden(!root.classList.contains('side-hidden')); }));
 scrim?.addEventListener('click', closeDrawers);
 side?.addEventListener('click', (e) => { if (mobile() && (e.target as Element).closest('a[href^="#"]')) closeDrawers(); });
 
@@ -148,22 +157,42 @@ function snippet(text: string, q: string) {
   const a = Math.max(0, i - 40);
   return (a ? '…' : '') + escHtml(text.slice(a, i)) + '<mark>' + escHtml(text.slice(i, i + q.length)) + '</mark>' + escHtml(text.slice(i + q.length, i + q.length + 70));
 }
+type Sug = { g: Record<string, string>; colors: { n: string; hex: string; u: string }[]; fonts: { n: string; css: string; s: string; u: string }[]; downloads: { n: string; e: string; u: string }[] };
+let sug: Sug | null = null;
+try { sug = JSON.parse($('[data-search-suggest]')?.textContent ?? 'null'); } catch { sug = null; }
+const icoDl = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg>';
+const grp = (title: string, items: string[]) => (items.length ? `<li class="sg" role="presentation">${escHtml(title)}</li>${items.join('')}` : '');
+const dlItem = (d: Sug['downloads'][number]) => `<li><a class="s-row" href="${d.u}" download>${icoDl}<span>${escHtml(d.n)}</span><em>${d.e}</em></a></li>`;
+function suggestions() {
+  if (!sug) return '';
+  return grp(sug.g.colors, sug.colors.map((c) => `<li><a class="s-row" href="${c.u}"><span class="s-sw" style="--sw:${c.hex}"><i></i></span><span>${escHtml(c.n)}</span><em dir="ltr">${c.hex}</em></a></li>`))
+    + grp(sug.g.fonts, sug.fonts.map((f) => `<li><a class="s-row" href="${f.u}"><span class="s-aa" style="font-family:${escHtml(f.css)}">${f.s}</span><span>${escHtml(f.n)}</span></a></li>`))
+    + grp(sug.g.downloads, sug.downloads.map(dlItem));
+}
 async function runSearch() {
-  const q = norm(sInput!.value.trim()); const idx = await loadIndex();
-  sRes!.innerHTML = '';
-  if (!q) return;
+  const q = norm(sInput!.value.trim());
+  if (!q) { sRes!.innerHTML = suggestions(); sel = 0; mark(); return; }
+  const idx = await loadIndex();
   const words = q.split(/\s+/);
   const hits = idx.map((e) => {
     const ct = norm(e.ct), st = norm(e.st ?? ''), x = norm(e.x); const all = `${ct} ${st} ${x}`;
     if (!words.every((w) => all.includes(w))) return null;
-    return { e, score: words.reduce((s, w) => s + (st.includes(w) ? 6 : 0) + (ct.includes(w) ? 4 : 0) + Math.min(3, x.split(w).length - 1), 0) };
-  }).filter(Boolean).sort((a, b) => b!.score - a!.score).slice(0, 12) as { e: Entry }[];
-  sRes!.innerHTML = hits.map(({ e }, i) => `<li><a href="${e.u}" aria-selected="${i === 0}"><b>${escHtml(e.st ? `${e.ct} / ${e.st}` : e.ct)}</b><small>${snippet(e.x, words[0])}</small></a></li>`).join('');
-  sel = 0;
+    const head = words.every((w) => `${ct} ${st}`.includes(w));
+    return { e, head, score: words.reduce((s, w) => s + (st.includes(w) ? 6 : 0) + (ct.includes(w) ? 4 : 0) + Math.min(3, x.split(w).length - 1), 0) };
+  }).filter(Boolean).sort((a, b) => b!.score - a!.score) as { e: Entry; head: boolean }[];
+  const row = ({ e }: { e: Entry }) => `<li><a href="${e.u}"><b>${escHtml(e.st ? `${e.ct} / ${e.st}` : e.ct)}</b><small>${snippet(e.x, words[0])}</small></a></li>`;
+  const sec = hits.filter((h) => h.head).slice(0, 6); const rest = hits.filter((h) => !h.head).slice(0, 10);
+  const dls = (sug?.downloads ?? []).filter((d) => words.every((w) => norm(`${d.n} ${d.e}`).includes(w)));
+  const cols = (sug?.colors ?? []).filter((c) => words.every((w) => norm(`${c.n} ${c.hex}`).includes(w)));
+  sRes!.innerHTML = grp(sug?.g.colors ?? '', cols.map((c) => `<li><a class="s-row" href="${c.u}"><span class="s-sw" style="--sw:${c.hex}"><i></i></span><span>${escHtml(c.n)}</span><em dir="ltr">${c.hex}</em></a></li>`))
+    + grp(sug?.g.downloads ?? '', dls.map(dlItem))
+    + grp(sug?.g.sections ?? '', sec.map(row)) + grp(sug?.g.guide ?? '', rest.map(row));
+  sel = 0; mark();
 }
+function mark() { $$<HTMLAnchorElement>('a', sRes!).forEach((l, i) => l.setAttribute('aria-selected', String(i === sel))); }
 function openSearch() {
   if (!search) return; lastFocus = document.activeElement as HTMLElement;
-  closeDrawers(); search.hidden = false; sInput!.focus(); sInput!.select(); loadIndex();
+  closeDrawers(); search.hidden = false; sInput!.focus(); sInput!.select(); loadIndex(); runSearch();
 }
 function closeSearch() { if (!search || search.hidden) return; search.hidden = true; lastFocus?.focus(); }
 $$('[data-search-open]').forEach((b) => b.addEventListener('click', openSearch));
@@ -278,8 +307,9 @@ $$<HTMLCanvasElement>('canvas.dither[data-dither]').forEach((cv) => {
   const colors = (cv.dataset.dither ?? '').split(',').filter(Boolean).map(hexRgb);
   if (colors.length < 2) colors.push([255, 255, 255]);
   const big = cv.classList.contains('hero-media') || cv.classList.contains('cover-media');
-  const s: DState = { cv, ctx: cv.getContext('2d')!, px: big ? 5 : 3, visible: false, animate: cv.hasAttribute('data-animate') && !reduced,
-    opts: { colors, seed: +(cv.dataset.seed ?? 1), scale: +(cv.dataset.scale ?? (big ? 0.9 : 1.5)), swirl: 0.6, t: 0, contrast: big ? 2.3 : 2.0, light: big ? 0.35 : 0.25, rtl: RTL, shade: +(cv.dataset.shade ?? (big ? 0.85 : 0)), gamma: +(cv.dataset.gamma ?? (big ? 1.35 : 1)) } };
+  // هیرو/کاور: مثل Joisti تخت و پرچرخش، پیکسل ۴، فقط کمی تیره‌تر در گوشه‌ی تیتر
+  const s: DState = { cv, ctx: cv.getContext('2d')!, px: big ? 4 : 3, visible: false, animate: cv.hasAttribute('data-animate') && !reduced,
+    opts: { colors, seed: +(cv.dataset.seed ?? 1), scale: +(cv.dataset.scale ?? (big ? 0.85 : 1.5)), swirl: big ? 0.8 : 0.6, t: 0, contrast: big ? 2.1 : 2.0, light: big ? 0.12 : 0.25, rtl: RTL, shade: +(cv.dataset.shade ?? (big ? 0.5 : 0)), gamma: +(cv.dataset.gamma ?? (big ? 1.1 : 1)) } };
   dithers.set(cv, s);
 });
 if (dithers.size) {

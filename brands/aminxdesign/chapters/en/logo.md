@@ -14,13 +14,13 @@ The primary version and the first choice for every use. Sand on dark grounds; Um
 
 ## Symbol and app icon {#symbol}
 
-In small, square spaces such as social avatars, favicons and app icons, the wordmark stops being legible. The AX symbol is built from the wordmark's own “A” and “X”, so no new shape is added to the brand.
+In small, square spaces such as social avatars, favicons and app icons, the wordmark stops being legible. The AXD symbol, Amin's own abbreviation for the brand, is built from the wordmark's own “A”, “X” and “D”, so no new shape is added to the brand.
 
 :::logo-cards{logos="symbol, app-icon"}
 :::
 
 :::proposal
-The AX symbol and the app icon are Claude's proposals; they weren't in the asset folder. If Amin has another symbol in mind, only the file needs replacing.
+The abbreviation AXD is Amin's decision; the symbol's drawing and the app icon are Claude's proposals; they weren't in the asset folder. If Amin has another symbol in mind, only the file needs replacing.
 :::
 
 ## Lockup with tagline {#lockup}

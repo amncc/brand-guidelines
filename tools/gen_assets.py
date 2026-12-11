@@ -23,20 +23,23 @@ def wordmark(fill):
     return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 42.05"><g fill="{fill}">{body}</g></svg>\n'
 for k in ('sand', 'midnight', 'umber', 'clay', 'ink', 'paper', 'white', 'dune', 'stone'):
     w(f'logo/wordmark-{k}.svg', wordmark(C[k]))
-# نشانه‌ی AX: «A» و «X» خود لوگوتایپ، کنار هم (پیشنهاد)
-A, X = paths[0], paths[5]
+# نشانه‌ی AXD: «A»، «X» و «D» خود لوگوتایپ، کنار هم (مخفف برند به تصمیم امین: AXD)
+A, X, D = paths[0], paths[5], paths[6]
 GAP = 1.6
 dx = -108.2 + 29.74 + GAP
+dd = -143.41 + 29.74 + GAP + 33.13 + GAP
+sw = 29.74 + GAP + 33.13 + GAP + 26.27
+def glyphs():
+    return f'<path d="{A}"/><path transform="translate({dx:.2f} 0)" d="{X}"/><path transform="translate({dd:.2f} 0)" d="{D}"/>'
 def symbol(fill):
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0.78 {29.74 + GAP + 33.13:.2f} 33.31">'
-            f'<g fill="{fill}"><path d="{A}"/><path transform="translate({dx:.2f} 0)" d="{X}"/></g></svg>\n')
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0.78 {sw:.2f} 33.31">'
+            f'<g fill="{fill}">{glyphs()}</g></svg>\n')
 for k in ('sand', 'midnight', 'umber', 'clay', 'ink', 'paper', 'white', 'dune', 'stone'):
     w(f'logo/symbol-{k}.svg', symbol(C[k]))
-sw = 29.74 + GAP + 33.13
 def appicon(bg, fg):
-    s = 100; inner = 56; sc = inner / sw; ty = (s - 33.31 * sc) / 2 - 0.78 * sc
+    s = 100; inner = 64; sc = inner / sw; ty = (s - 33.31 * sc) / 2 - 0.78 * sc
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {s} {s}"><rect width="{s}" height="{s}" rx="22" fill="{bg}"/>'
-            f'<g transform="translate({(s - inner) / 2:.2f} {ty:.2f}) scale({sc:.4f})" fill="{fg}"><path d="{A}"/><path transform="translate({dx:.2f} 0)" d="{X}"/></g></svg>\n')
+            f'<g transform="translate({(s - inner) / 2:.2f} {ty:.2f}) scale({sc:.4f})" fill="{fg}">{glyphs()}</g></svg>\n')
 w('logo/app-icon.svg', appicon(C['midnight'], C['sand']))
 w('logo/app-icon-sand.svg', appicon(C['sand'], C['midnight']))
 

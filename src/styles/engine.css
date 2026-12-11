@@ -40,6 +40,7 @@ p, li { text-wrap: pretty; }
 .topbar { position: fixed; inset-block-start: 0; inset-inline: 0; height: var(--top); z-index: 30; display: flex; align-items: center; gap: 1rem; padding-inline: var(--gap);
   background: color-mix(in srgb, var(--bg) 82%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-block-end: 1px solid var(--line); }
 .brand-link { display: flex; align-items: center; gap: .6rem; text-decoration: none; font-weight: 600; }
+.brand-link img { height: 18px; width: auto; }
 .top-actions { margin-inline-start: auto; display: flex; align-items: center; gap: .75rem; }
 .lang-switch { text-decoration: none; padding: .35rem .7rem; border-radius: 99px; }
 .lang-switch:hover { background: var(--soft); }
@@ -69,12 +70,13 @@ main { margin-inline-start: var(--side); padding-block-start: var(--top); min-he
 .cover { position: relative; min-height: 100svh; display: grid; align-items: end; overflow: hidden; isolation: isolate; }
 .cover-media { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; image-rendering: pixelated; background: linear-gradient(160deg, var(--bg), var(--accent)); }
 .cover::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
-  background: linear-gradient(to top, color-mix(in srgb, var(--bg) 92%, transparent) 0%, color-mix(in srgb, var(--bg) 55%, transparent) 45%, transparent 75%); }
+  background: linear-gradient(to top, color-mix(in srgb, var(--bg) 95%, transparent) 0%, color-mix(in srgb, var(--bg) 78%, transparent) 50%, color-mix(in srgb, var(--bg) 30%, transparent) 80%, transparent 100%); }
 .cover-inner { padding: calc(var(--top) + 4rem) var(--gap) clamp(2rem, 6vw, 5rem); max-width: 60rem; }
 .cover-kicker { color: color-mix(in srgb, var(--fg) 75%, transparent); margin: 0 0 1rem; }
 .cover-title { font-family: var(--font-display); font-weight: 400; font-size: calc(clamp(3rem, 11vw, 9rem) * var(--display-scale)); line-height: 1; margin: 0; }
 :lang(fa) .cover-title { line-height: 1.3; }
-.cover-other { font-family: var(--font-display); font-size: clamp(1.25rem, 3vw, 2rem); margin: .5rem 0 2rem; opacity: .7; }
+.cover-other { margin: 1rem 0 2rem; opacity: .85; }
+.cover-other img { height: clamp(1.4rem, 3vw, 2.2rem); width: auto; }
 .cover-tagline { font-size: clamp(1.1rem, 2vw, 1.4rem); margin: 0 0 .75rem; }
 .cover-meta { color: color-mix(in srgb, var(--fg) 70%, transparent); font-size: .85rem; margin: 0 0 2rem; }
 .cover-start { background: var(--fg); color: var(--bg); border-color: var(--fg); }
@@ -169,11 +171,9 @@ main { margin-inline-start: var(--side); padding-block-start: var(--top); min-he
 
 /* لوگو */
 .logo-grid { display: grid; gap: 1.5rem; }
-.logo-stage-row { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; }
+.logo-stage-row { display: grid; grid-template-columns: repeat(var(--cols, 1), 1fr); gap: 3px; }
 .logo-stage { position: relative; aspect-ratio: 16 / 9; overflow: hidden; min-width: 0; border-radius: var(--radius); box-shadow: inset 0 0 0 1px var(--line); }
 .logo-stage img { position: absolute; inset: 14%; width: 72%; height: 72%; object-fit: contain; }
-/* موقت: تا نسخه‌ی negative لوگو برسد، روی زمینه‌ی روشن معکوس می‌شود (hue-rotate تا رنگ تأکید عوض نشود) */
-.logo-stage.on-light img { filter: invert(1) hue-rotate(180deg); }
 .logo-card figcaption { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin-block-start: .6rem; font-size: .9rem; }
 .logo-card small { color: var(--muted); }
 .dl { margin-inline-start: auto; font-size: .8rem; }
@@ -213,6 +213,7 @@ main { margin-inline-start: var(--side); padding-block-start: var(--top); min-he
 .specimen { background: var(--surface); border-radius: var(--radius); padding: 1.5rem; overflow: hidden; }
 .spec-big { font-size: 6rem; line-height: 1.1; }
 .spec-meta h4 { margin: .5rem 0 0; font-family: var(--font-body); font-size: 1rem; }
+.brand-font { color: var(--accent) !important; }
 .spec-meta p { margin: .2rem 0; font-size: .8rem; color: var(--muted); font-family: var(--font-body); }
 .spec-chars { font-size: 1.15rem; line-height: 1.9; word-spacing: .2em; color: color-mix(in srgb, var(--fg) 85%, transparent); }
 .spec-digits, .spec-punct { font-size: 1.3rem; margin: .25rem 0; }
@@ -284,8 +285,10 @@ main { margin-inline-start: var(--side); padding-block-start: var(--top); min-he
 .download:hover { background: var(--soft); }
 .download small { color: var(--muted); }
 .download b { margin-inline-start: auto; }
-.image-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: .75rem; }
+.image-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: .75rem; }
+.image-grid img { width: 100%; height: auto; box-shadow: 0 0 0 1px var(--line); }
 .image-grid p { display: contents; }
+.sec-body img { border-radius: var(--radius); }
 
 /* ── کشوی Essentials: همیشه در لبه‌ی «انتهای» خط (RTL چپ، LTR راست) ── */
 .essentials { position: fixed; inset-block: 0; inset-inline-end: 0; width: min(24rem, 92vw); z-index: 50; background: var(--surface); border-inline-start: 1px solid var(--line); overflow-y: auto; padding: 1.25rem 1.5rem 2rem; transition: transform .45s var(--ease); }
@@ -318,7 +321,6 @@ main { margin-inline-start: var(--side); padding-block-start: var(--top); min-he
   .easing, .light-setup { grid-template-columns: 1fr; }
   .ease-curve { max-width: 12rem; }
   .type-scale .ts-row { grid-template-columns: 1fr; gap: .25rem; }
-  .brand-link span { display: none; }
 }
 @media (max-width: 520px) {
   .logo-stage-row { grid-template-columns: 1fr; }

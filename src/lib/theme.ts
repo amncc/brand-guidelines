@@ -1,17 +1,17 @@
 // پوسته‌ی برند ← متغیرهای CSS. تنها جایی که ظاهر هر برند از موتور جدا می‌شود.
 import type { Brand } from './brand';
-import { color, font, fontStack } from './brand';
+import { font, fontStack, themeHex } from './brand';
 import type { Lang } from './i18n';
 
 export function themeVars(b: Brand, l: Lang): string {
   const th = b.theme;
   const disp = font(b, th.fontRoles.display[l]);
   const v: Record<string, string> = {
-    '--bg': color(b, th.background.ref).hex,
-    '--surface': color(b, th.surface.ref).hex,
-    '--fg': color(b, th.text.ref).hex,
-    '--muted': color(b, th.muted.ref).hex,
-    '--accent': color(b, th.accent.ref).hex,
+    '--bg': themeHex(b, th.background),
+    '--surface': themeHex(b, th.surface),
+    '--fg': themeHex(b, th.text),
+    '--muted': themeHex(b, th.muted),
+    '--accent': themeHex(b, th.accent),
     '--radius': `${th.radius}px`,
     // هر نقش: اول فونت خط همان زبان، بعد فونت خط دیگر (برای کلمه‌های مخلوط)
     '--font-display': `${fontStack(b, th.fontRoles.display[l])}, ${fontStack(b, th.fontRoles.display[l === 'fa' ? 'en' : 'fa'])}`,

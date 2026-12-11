@@ -1,7 +1,7 @@
 // بلوک‌های داده‌محور: داده را با شناسه از brand.yaml می‌گیرند و HTML می‌سازند.
 // بلوک‌هایی که محتوای Markdown دارند (do-dont، values، timeline، ...) در markdown.ts ساختار می‌گیرند.
 import type { Brand } from './brand';
-import { color, contrast, font, fontStack, hexToRgb, linearRgb, rgbToCmykApprox, tx } from './brand';
+import { color, contrast, font, fontStack, hexToRgb, linearRgb, rgbToCmykApprox, themeHex, tx } from './brand';
 import { esc, num, t, type Lang } from './i18n';
 import { assetUrl } from './paths';
 
@@ -56,11 +56,12 @@ function contrastMatrix({ b, l, a }: Ctx) {
 function logoGrid({ b, l, a }: Ctx) {
   const ids = list(a.logos);
   const ls = ids ? ids.map((id) => b.tokens.logos.find((x) => x.id === id)!).filter(Boolean) : b.tokens.logos;
-  const bgs = list(a.backgrounds) ?? [b.theme.background.ref, b.theme.text.ref];
+  const bgs = (list(a.backgrounds) ?? []).map((id) => color(b, id).hex);
+  if (!bgs.length) bgs.push(themeHex(b, b.theme.background));
   return `<div class="blk logo-grid">${ls.map((lg) => {
     const svg = lg.files.svg ? assetUrl(b.brand.id, lg.files.svg) : '';
     return `<figure class="logo-card">
-      <div class="logo-stage-row">${bgs.map((bg) => { const c = color(b, bg); const inv = contrast(c.hex, '#fff') < contrast(c.hex, '#000'); return `<div class="logo-stage${inv ? ' on-light' : ''}" style="background:${c.hex}"><img src="${svg}" alt="${esc(tx(lg.name, l))}" loading="lazy"></div>`; }).join('')}</div>
+      <div class="logo-stage-row" style="--cols:${bgs.length}">${bgs.map((hex) => `<div class="logo-stage" style="background:${hex}"><img src="${svg}" alt="${esc(tx(lg.name, l))}" loading="lazy"></div>`).join('')}</div>
       <figcaption><span>${esc(tx(lg.name, l))} ${ph(l, lg.placeholder)}</span>
         ${lg.minSize ? `<small>${t(l, 'minSize')}: ${num(l, lg.minSize.px)}px${lg.minSize.mm ? ` / ${num(l, lg.minSize.mm)}mm` : ''}</small>` : ''}
         ${svg ? `<a class="dl" href="${svg}" download>${t(l, 'download')} SVG</a>` : ''}</figcaption></figure>`;
@@ -68,12 +69,12 @@ function logoGrid({ b, l, a }: Ctx) {
 }
 
 function clearSpace({ b, l, a }: Ctx) {
-  const lg = b.tokens.logos.find((x) => x.id === (a.logo ?? 'lockup-horizontal')) ?? b.tokens.logos[0];
+  const lg = b.tokens.logos.find((x) => x.id === a.logo) ?? b.tokens.logos[0];
   const svg = assetUrl(b.brand.id, lg.files.svg);
   const x = parseFloat(lg.clearSpace ?? '1');
   return `<figure class="blk clear-space" style="--x:${x}">
     <div class="cs-box"><div class="cs-zone"><img src="${svg}" alt="${esc(tx(lg.name, l))}"></div></div>
-    <figcaption>${t(l, 'clearSpace')}: ${ltr(lg.clearSpace ?? '1x')} — ${l === 'fa' ? 'x = ارتفاع نشانه' : 'x = symbol height'} ${ph(l, lg.placeholder)}</figcaption></figure>`;
+    <figcaption>${t(l, 'clearSpace')}: ${ltr(lg.clearSpace ?? '1x')} — ${esc(a.x ?? (l === 'fa' ? 'x = ارتفاع نشانه' : 'x = symbol height'))} ${ph(l, lg.placeholder)}</figcaption></figure>`;
 }
 
 const SPEC = {
@@ -89,7 +90,8 @@ function typeSpecimen({ b, l, a }: Ctx) {
       <div class="spec-big">${s.big}</div>
       <div class="spec-meta" dir="${l === 'fa' ? 'rtl' : 'ltr'}" lang="${l}"><h4>${esc(f.family)}</h4>
         <p>${t(l, 'weights')}: ${num(l, f.weights.join('–'))} · ${t(l, 'license')}: ${ltr(f.license.name)}</p>
-        ${f.note ? `<p class="note">${esc(tx(f.note, l))}</p>` : ''}</div>
+        ${f.note ? `<p class="note">${esc(tx(f.note, l))}</p>` : ''}
+        ${f.brandFont ? `<p class="brand-font">${l === 'fa' ? 'جایگزین وب برای' : 'Web substitute for'} <b dir="ltr">${esc(f.brandFont.family)}</b></p>` : ''}</div>
       <p class="spec-chars">${s.chars}</p><p class="spec-digits">${s.digits}</p><p class="spec-punct">${s.punct}</p></article>`;
   }).join('')}</div>`;
 }

@@ -10,6 +10,7 @@ export const BRANDS_DIR = path.join(ROOT, 'brands');
 
 const L = z.object({ fa: z.string(), en: z.string().optional() }).passthrough();
 const Ref = z.object({ ref: z.string() });
+const ThemeColor = z.union([Ref, z.object({ hex: z.string().regex(/^#[0-9A-Fa-f]{6}$/) })]);
 
 export const BrandSchema = z.object({
   schema: z.string(),
@@ -18,12 +19,12 @@ export const BrandSchema = z.object({
     name: L, tagline: L.optional(),
     languages: z.array(z.enum(['fa', 'en'])), defaultLanguage: z.enum(['fa', 'en']),
     version: z.string(), updated: z.union([z.string(), z.date()]),
-    website: z.string().optional(),
+    website: z.string().optional(), favicon: z.string().optional(),
     contact: z.object({ email: z.string() }).passthrough().optional(),
   }),
   theme: z.object({
     mode: z.enum(['dark', 'light']),
-    background: Ref, surface: Ref, text: Ref, muted: Ref, accent: Ref,
+    background: ThemeColor, surface: ThemeColor, text: ThemeColor, muted: ThemeColor, accent: ThemeColor,
     cover: z.object({ type: z.enum(['image', 'video', 'gradient', 'dither', '3d']), src: z.string().optional(), colors: z.array(z.string()).optional() }),
     fontRoles: z.object({ display: z.object({ fa: z.string(), en: z.string() }), body: z.object({ fa: z.string(), en: z.string() }), mono: z.string() }),
     radius: z.number().default(0),
@@ -41,6 +42,7 @@ export const BrandSchema = z.object({
       weights: z.array(z.number()), source: z.object({ type: z.enum(['google', 'self', 'external']) }).passthrough(),
       license: z.object({ name: z.string(), redistributable: z.boolean(), url: z.string().optional() }),
       fallback: z.string().optional(), sizeAdjust: z.number().optional(), note: L.optional(),
+      brandFont: z.object({ family: z.string(), designer: z.string().optional(), license: z.string(), url: z.string().optional() }).optional(),
     })),
     typeScale: z.array(z.object({ id: z.string(), role: z.enum(['display', 'body']), size: z.number(), weight: z.number(), leading: z.object({ fa: z.number(), en: z.number() }) })),
     motion: z.object({ easings: z.array(z.object({ id: z.string(), name: L, bezier: z.array(z.number()).length(4), durations: z.record(z.string(), z.number()), placeholder: z.boolean().optional() })) }),
@@ -112,6 +114,8 @@ export function color(b: Brand, ref: string): Color {
   if (!c) throw new Error(`رنگ «${id}» در brand.yaml تعریف نشده`);
   return c;
 }
+// رنگ پوسته: یا ارجاع به توکن، یا یک hex فقط برای رابط
+export const themeHex = (b: Brand, c: { ref: string } | { hex: string }) => ('hex' in c ? c.hex : color(b, c.ref).hex);
 export const font = (b: Brand, id: string) => {
   const f = b.tokens.fonts.find((x) => x.id === id);
   if (!f) throw new Error(`فونت «${id}» در brand.yaml تعریف نشده`);

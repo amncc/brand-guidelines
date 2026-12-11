@@ -7,15 +7,15 @@ This guide is the living reference for the AminXDesign identity: logo, colour, t
 
 ## Welcome {#welcome}
 
-:::placeholder
-A welcome paragraph in Amin's voice: who this guide is for and why it exists.
+:::quote
+Hey, I'm Amin — 3D Artist & Visual Designer.
 :::
 
 ## About the brand {#about}
 
-:::placeholder
-What AminXDesign is, what it does and for whom (2–4 sentences).
-:::
+I'm a multidisciplinary visual designer working with startups, agencies, and creative teams worldwide. From high-impact brand visuals to immersive 3D worlds, I specialize in crafting designs that stand out and connect deeply with audiences.
+
+![AminXDesign lockup on Midnight](assets/images/lockup-tagline-midnight.jpg)
 
 ## How to read this guide {#how-to-read}
 
@@ -28,6 +28,7 @@ What AminXDesign is, what it does and for whom (2–4 sentences).
 ## Version and changes {#changelog}
 
 :::timeline
+- **2026-12-11** Version 0.2: the brand's real logo, palette, fonts and introduction from the assets folder.
 - **2026-12-11** Version 0.1: first live guide, with temporary content.
 :::
 

@@ -3,10 +3,10 @@ id: color
 title: Colour
 ---
 
-The AminXDesign palette is dark and quiet, with one signal colour used only for emphasis.
+The AminXDesign palette is warm and earthy: a deep navy (Midnight) next to a range of sand, clay and earth tones.
 
 :::placeholder
-The colour values below are temporary. Amin will enter the real HEX and CMYK values in brand.yaml.
+The colour values come from the official brand palette, but the names, roles and usage shares are Claude's proposal. Official CMYK values are not in yet, so the engine approximates them.
 :::
 
 ## Palette {#palette}
@@ -18,7 +18,7 @@ Click any value to copy it. Use the switch to choose HEX, RGB or CMYK.
 
 ## Usage {#usage}
 
-Ink and Paper cover most surfaces; Signal stays under 10%.
+Midnight and Sand cover most surfaces; the warm tones are for emphasis and detail.
 
 :::color-usage
 :::
@@ -27,7 +27,7 @@ Ink and Paper cover most surfaces; Signal stays under 10%.
 
 Each cell is a text colour (column) on a background colour (row). WCAG: body text needs at least AA (4.5), large text at least 3.
 
-:::contrast-matrix{colors="ink, paper, signal, graphite, ash"}
+:::contrast-matrix{colors="midnight, sand, umber, stone, clay, dune"}
 :::
 
 ## Colour in 3D {#color-3d}

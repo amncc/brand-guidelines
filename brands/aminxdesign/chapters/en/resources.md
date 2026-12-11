@@ -17,23 +17,24 @@ This guide has two Markdown files generated from the same data as the guide, rea
 
 ## Logo files {#logo-files}
 
-:::download{href="assets/logo/lockup-horizontal.svg" label="Bilingual horizontal lockup" meta="SVG"}
+:::download{href="assets/logo/wordmark.svg" label="Wordmark, light" meta="SVG"}
 :::
 
-:::download{href="assets/logo/symbol.svg" label="Symbol" meta="SVG"}
+:::download{href="assets/logo/wordmark-umber.svg" label="Wordmark, Umber" meta="SVG"}
 :::
 
 ## Fonts {#fonts}
 
 | Font | Role | Licence |
 |---|---|---|
-| Newsreader | Latin serif | OFL-1.1 |
-| Markazi Text | Persian serif (temporary) | OFL-1.1 |
-| Mozilla Text | Latin sans | OFL-1.1 |
-| Vazirmatn | Persian sans (temporary) | OFL-1.1 |
+| Calluna | Latin display (brand) | Regular free, others commercial |
+| Gramophone | Persian display (brand) | NoonFont, separate web licence |
+| Mozilla Text | Latin body | OFL-1.1 |
+| Lahzeh | Persian body (brand) | NoonFont, separate web licence |
+| Newsreader, Markazi Text, Vazirmatn | Web substitutes | OFL-1.1 |
 
 ## Known gaps {#known-gaps}
 
-- The logo, colours and brand copy are still temporary.
+- A Persian lockup, a symbol, official CMYK values and most strategy and voice copy are still missing.
 - Photography, Illustration, Iconography, Generative, Applications and Tools are not in this version.
 - A zipped Brand kit download is not built yet.

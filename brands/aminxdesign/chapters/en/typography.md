@@ -3,11 +3,23 @@ id: typography
 title: Typography
 ---
 
-Two families, each with a Persian partner: a serif for headlines and editorial text, a sans for interfaces and short copy.
+Two roles, each with a Persian partner: a serif or Naskh for headlines, a sans for text and interfaces.
 
-:::placeholder
-The Persian fonts (Markazi Text and Vazirmatn) are temporary. The final Persian brand font has not been chosen yet.
-:::
+## Brand fonts {#brand-fonts}
+
+| Role | Latin | Persian |
+|---|---|---|
+| Display | Calluna | Gramophone |
+| Body | Mozilla Text | Lahzeh |
+
+Three of these four fonts have no web licence, so use the brand fonts **in design files** (Illustrator, Figma, C4D) and the free substitutes below **on the web**:
+
+| Brand font | Web substitute | Why |
+|---|---|---|
+| Calluna | Newsreader | Close editorial serif feel; OFL |
+| Gramophone | Markazi Text | Both are Naskh-based; OFL |
+| Lahzeh | Vazirmatn | Legible sans with many weights; OFL |
+| Mozilla Text | Mozilla Text | Already OFL |
 
 ## Families {#families}
 
@@ -34,7 +46,7 @@ One scale for both languages with two line heights: Persian needs more vertical 
 ## Digits and mixed text {#digits}
 
 - Persian text uses Persian digits (۱۲۳); English text uses Latin digits (123).
-- Colour codes, CSS and technical values always use Latin digits: `#FF5A1F`.
+- Colour codes, CSS and technical values always use Latin digits: `#0F2027`.
 - Persian digits differ from Arabic-Indic digits (٤٥٦); only Persian digits are allowed.
 
 ## Do and don't {#do-dont}
@@ -47,4 +59,6 @@ One scale for both languages with two line heights: Persian needs more vertical 
 
 ## Font licences {#license}
 
-All four fonts are free under OFL-1.1 and can be shipped with the guide.
+- Gramophone and Lahzeh (NoonFont): the desktop licence is free, but the web needs a separate Website/App licence. Their files must not go on the site or a public repository.
+- Calluna: only the Regular weight is free; it allows web embedding with credit but not redistribution. Other weights are commercial.
+- Mozilla Text and all web substitutes: OFL-1.1, free for web use and redistribution.

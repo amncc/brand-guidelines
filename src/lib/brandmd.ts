@@ -63,6 +63,9 @@ export function buildBrandMd(b: Brand, l: Lang, liveUrl: string): string {
   out.push('', l === 'fa' ? '**نقش‌ها:**' : '**Roles:**', '');
   for (const [role, v] of Object.entries(b.theme.fontRoles)) out.push(`- ${role}: ${typeof v === 'string' ? font(b, v).family : `fa → ${font(b, v.fa).family}, en → ${font(b, v.en).family}`}`);
   for (const f of tk.fonts) if (f.note) out.push(`- ${f.family}: ${tx(f.note, l)}`);
+  for (const f of tk.fonts) if (f.brandFont) out.push(l === 'fa'
+    ? `- **فونت اصلی برند ${f.brandFont.family}** (طراح: ${f.brandFont.designer ?? '—'}) — در فایل‌های طراحی. روی وب جایگزینش ${f.family} است. لایسنس: ${f.brandFont.license}.`
+    : `- **Brand font ${f.brandFont.family}** (designer: ${f.brandFont.designer ?? '—'}) — use in design files. On the web its substitute is ${f.family}. Licence: ${f.brandFont.license}.`);
   out.push('', l === 'fa' ? '**مقیاس:**' : '**Scale:**', '', '| id | role | size (px) | weight | leading fa | leading en |', '|---|---|---|---|---|---|');
   for (const s of tk.typeScale) out.push(`| \`${s.id}\` | ${s.role} | ${s.size} | ${s.weight} | ${s.leading.fa} | ${s.leading.en} |`);
   out.push('', `### ${h.rtl}`, '', ...RTL_RULES[l].map((r) => `- ${r}`), '');

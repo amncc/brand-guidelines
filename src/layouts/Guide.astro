@@ -2,7 +2,7 @@
 import '../lib/fonts';
 import '../styles/engine.css';
 import type { Brand } from '../lib/brand';
-import { chapterList, color, font, tx, hexToRgb } from '../lib/brand';
+import { chapterList, themeHex, tx } from '../lib/brand';
 import { dirOf, esc, t, type Lang } from '../lib/i18n';
 import { themeVars } from '../lib/theme';
 import { assetUrl, chapterUrl, url } from '../lib/paths';
@@ -25,17 +25,17 @@ const fullTitle = `${title} — ${tx(b.brand.name, lang)}`;
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>{fullTitle}</title>
   <meta name="description" content={description ?? tx(b.brand.tagline, lang)} />
-  <meta name="theme-color" content={color(b, b.theme.background.ref).hex} />
+  <meta name="theme-color" content={themeHex(b, b.theme.background)} />
   <link rel="alternate" hreflang={other} href={chapterUrl(id, other, chapter)} />
   <link rel="alternate" type="text/markdown" href={url(`${id}/${lang === 'fa' ? 'brand.fa.md' : 'brand.md'}`)} title="brand.md" />
-  <link rel="icon" href={assetUrl(id, b.tokens.logos[0].files.svg)} type="image/svg+xml" />
+  <link rel="icon" href={assetUrl(id, b.brand.favicon ?? b.tokens.logos[0].files.svg)} type="image/svg+xml" />
   <script is:inline>document.documentElement.classList.add('js')</script>
 </head>
 <body class:list={[{ 'is-cover': cover }]}>
   <a class="skip" href="#main">{t(lang, 'skip')}</a>
   <header class="topbar">
     <button type="button" class="icon-btn menu-btn" aria-controls="sidebar" aria-expanded="false" data-menu>{t(lang, 'menu')}</button>
-    <a class="brand-link" href={chapterUrl(id, lang)}><img src={assetUrl(id, b.tokens.logos[0].files.svg)} alt="" width="22" height="22" /><span>{tx(b.brand.name, lang)}</span></a>
+    <a class="brand-link" href={chapterUrl(id, lang)} aria-label={tx(b.brand.name, lang)}><img src={assetUrl(id, b.tokens.logos[0].files.svg)} alt={tx(b.brand.name, lang)} /></a>
     <nav class="top-actions">
       <a class="lang-switch" href={chapterUrl(id, other, chapter)} hreflang={other} lang={other} data-lang-switch>{t(lang, 'switchLang')}</a>
       <button type="button" class="pill" aria-controls="essentials" aria-expanded="false" data-ess-open>{t(lang, 'essentials')}</button>

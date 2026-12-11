@@ -16,7 +16,9 @@ export interface Rendered { html: string; sections: { id: string; title: string 
 // «::: name {a=b}» (با فاصله، مثل اسپک) را به سینتکس استاندارد «:::name{a=b}» تبدیل می‌کند
 export const normalizeDirectives = (s: string) => s.replace(/^(\s*:{2,})[ \t]+([a-z][\w-]*)[ \t]*(\{)?/gm, (_, c, n, br) => `${c}${n}${br ?? ''}`);
 
-const LATIN_RUN = /[A-Za-z][A-Za-z0-9.\-_/+&’'#]*(?:[ ][A-Za-z0-9][A-Za-z0-9.\-_/+&’'#]*)*/g;
+// یک تکه‌ی لاتین: کلمه‌هایی که حرف لاتین دارند (3D، C4D، AminX)، با فاصله، & یا — بینشان
+const LATIN_WORD = String.raw`[0-9]*[A-Za-z][A-Za-z0-9.\-_/+’'#]*`;
+const LATIN_RUN = new RegExp(`${LATIN_WORD}(?:\\s+(?:[&—–]\\s+)?(?:${LATIN_WORD}|[0-9]+(?=\\s+[A-Za-z])))*`, 'g');
 
 function plainText(n: any): string { return n.value ?? (n.children ?? []).map(plainText).join(''); }
 

@@ -3,46 +3,53 @@ id: logo
 title: Logo
 ---
 
-The logo is the brand's signature. The files in this chapter are the only approved versions; never redraw, stretch or mirror the logo.
+The AminXDesign logo is a wordmark: “AminX” in an italic serif and “Design” in a sans, the hand and the precision side by side. The files in this chapter are the only approved versions; never redraw, stretch or mirror the logo.
+
+## Wordmark {#wordmark}
+
+Use the light version on dark backgrounds and the Umber version on light backgrounds.
+
+:::logo-grid{logos="wordmark" backgrounds="midnight, umber"}
+:::
+
+:::logo-grid{logos="wordmark-umber" backgrounds="sand, dune"}
+:::
+
+## Lockup with tagline {#lockup}
+
+The tagline “3D Artist & Visual Designer” sits under the wordmark in the serif.
+
+:::image-grid
+![Lockup on Midnight](assets/images/lockup-tagline-midnight.jpg)
+![Lockup on Sand](assets/images/lockup-tagline-sand.jpg)
+:::
 
 :::placeholder
-Every logo on this page is temporary. Amin's real SVG files will replace them.
-:::
-
-## Primary logo and symbol {#primary}
-
-:::logo-grid{logos="lockup-horizontal, symbol"}
-:::
-
-## Bilingual lockups {#lockups}
-
-The horizontal lockup is the primary version. The Persian part is **always** on the right and the Latin name never sits above the Persian. A lockup is a fixed file: it does not mirror when the page language changes.
-
-:::logo-grid{logos="lockup-stacked"}
+A Persian or bilingual lockup and a short symbol for icons and the favicon are not in the assets folder. The current favicon is built from the wordmark's A and is temporary.
 :::
 
 ## Clear space {#clear-space}
 
-Keep empty space around the logo. Clear space is defined by the symbol height (x).
+Keep empty space around the logo. Clear space is defined by the height of the A (x).
 
-:::clear-space{logo="lockup-horizontal"}
+:::clear-space{logo="wordmark" x="x = height of the A"}
 :::
 
 ## Minimum size {#min-size}
 
-The Persian part sets the minimum size, because its dots disappear before Latin letters do.
-
 | Logo | Digital | Print |
 |---|---|---|
-| Horizontal lockup | 140px | 30mm |
-| Stacked lockup | 96px | 22mm |
-| Symbol | 24px | 6mm |
+| Wordmark | 120px | 25mm |
+
+:::placeholder
+These minimum sizes are Claude's proposal and should be confirmed with a print test.
+:::
 
 ## Misuse {#misuse}
 
 :::do-dont
 - Don't: Stretch or squash the logo.
+- Don't: Retype “AminX” and “Design” in a single font.
 - Don't: Recolour the logo outside the palette.
-- Don't: Mirror the lockup on English pages.
 - Do: Scale proportionally and always use the SVG file.
 :::

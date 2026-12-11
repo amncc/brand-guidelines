@@ -2,7 +2,7 @@
 import Guide from '../../../layouts/Guide.astro';
 import { chapterList, listBrands, loadBrand, tx } from '../../../lib/brand';
 import { formatDate, num, t, type Lang } from '../../../lib/i18n';
-import { chapterUrl } from '../../../lib/paths';
+import { assetUrl, chapterUrl } from '../../../lib/paths';
 export function getStaticPaths() {
   return listBrands().flatMap((brand) => loadBrand(brand).brand.languages.map((lang) => ({ params: { brand, lang } })));
 }
@@ -20,7 +20,7 @@ const coverColors = (cv.colors ?? []).map((c) => b.tokens.colors.find((x) => x.i
     <div class="cover-inner">
       <p class="cover-kicker">{lang === 'fa' ? 'گایدلاین برند' : 'Brand guidelines'}</p>
       <h1 class="cover-title"><span class="mask"><span>{tx(b.brand.name, lang)}</span></span></h1>
-      <p class="cover-other" lang={other} dir={other === 'fa' ? 'rtl' : 'ltr'}>{tx(b.brand.name, other)}</p>
+      <p class="cover-other"><img src={assetUrl(b.brand.id, b.tokens.logos[0].files.svg)} alt={b.brand.name.en} /></p>
       {b.brand.tagline && <p class="cover-tagline">{tx(b.brand.tagline, lang)}{(b.brand.tagline as any).placeholder && <span class="ph-badge">{t(lang, 'placeholder')}</span>}</p>}
       <p class="cover-meta">{t(lang, 'version')} <span>{num(lang, b.brand.version)}</span> · {t(lang, 'updated')} {formatDate(lang, String(b.brand.updated))}</p>
       <a class="pill cover-start" href={chapterUrl(b.brand.id, lang, b.chapters[0])}>{t(lang, 'start')} <span class="arrow" aria-hidden="true">→</span></a>

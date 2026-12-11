@@ -17,23 +17,24 @@ title: منابع
 
 ## فایل‌های لوگو {#logo-files}
 
-:::download{href="assets/logo/lockup-horizontal.svg" label="لاک‌آپ افقی دوزبانه" meta="SVG"}
+:::download{href="assets/logo/wordmark.svg" label="لوگوتایپ، روشن" meta="SVG"}
 :::
 
-:::download{href="assets/logo/symbol.svg" label="نشانه" meta="SVG"}
+:::download{href="assets/logo/wordmark-umber.svg" label="لوگوتایپ، خاک سوخته" meta="SVG"}
 :::
 
 ## فونت‌ها {#fonts}
 
 | فونت | نقش | مجوز |
 |---|---|---|
-| Newsreader | سریف لاتین | OFL-1.1 |
-| Markazi Text | سریف فارسی (موقت) | OFL-1.1 |
-| Mozilla Text | سنس لاتین | OFL-1.1 |
-| Vazirmatn | سنس فارسی (موقت) | OFL-1.1 |
+| Calluna | تیتر لاتین (اصلی) | Regular رایگان، بقیه تجاری |
+| Gramophone | تیتر فارسی (اصلی) | نون‌فونت، لایسنس وب جدا |
+| Mozilla Text | متن لاتین | OFL-1.1 |
+| Lahzeh | متن فارسی (اصلی) | نون‌فونت، لایسنس وب جدا |
+| Newsreader، Markazi Text، Vazirmatn | جایگزین‌های وب | OFL-1.1 |
 
 ## کمبودهای شناخته‌شده {#known-gaps}
 
-- لوگو، رنگ‌ها و متن‌های برند هنوز موقت‌اند.
+- لاک‌آپ فارسی، نشانه، CMYK رسمی و بیشتر متن‌های استراتژی و لحن هنوز نیامده‌اند.
 - فصل‌های عکاسی، تصویرسازی، آیکن‌نگاری، مولد، کاربردها و ابزارها در این نسخه نیستند.
 - دانلود Brand kit به‌صورت فایل زیپ هنوز ساخته نشده است.

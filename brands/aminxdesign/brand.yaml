@@ -9,78 +9,79 @@ schema: "0.1"
 brand:
   id: aminxdesign
   name: { fa: "امین‌ایکس‌دیزاین", en: "AminXDesign" }
-  tagline:                       # شعار — placeholder
-    fa: "طراحی برند، سه‌بعدی و موشن"
-    en: "Brand, 3D and motion design"
-    placeholder: true
+  tagline:                       # از لاک‌آپ رسمی برند (Brand_Assets_00)
+    fa: "آرتیست سه‌بعدی و طراح بصری"
+    en: "3D Artist & Visual Designer"
   languages: [fa, en]
   defaultLanguage: fa
-  version: "0.1"
+  version: "0.2"
   updated: 2026-12-11            # همیشه ISO؛ موتور در fa شمسی نشان می‌دهد
   website: https://aminxdesign.com
+  favicon: assets/logo/favicon.svg
   contact: { email: "hello@example.com", placeholder: true }
 
 theme:                           # «پوسته» — تنها جایی که گاید دوم با این یکی فرق می‌کند
   mode: dark                     # dark | light
-  background: { ref: colors.ink }
-  surface: { ref: colors.graphite }
-  text: { ref: colors.paper }
-  muted: { ref: colors.ash }
-  accent: { ref: colors.signal }
+  background: { ref: colors.midnight }
+  surface: { hex: "#172C34" }    # رنگ رابط، نه توکن برند: midnight کمی روشن‌تر
+  text: { ref: colors.sand }
+  muted: { ref: colors.stone }
+  accent: { ref: colors.clay }
   cover:
     type: dither                 # image | video | gradient | dither | 3d
-    colors: [ink, signal]        # برای gradient/dither
-  fontRoles:                     # کدام خانواده برای کدام نقش
+    colors: [midnight, clay]     # برای gradient/dither
+  fontRoles:                     # کدام خانواده برای کدام نقش (روی وب)
     display: { fa: fa-serif, en: en-serif }
     body:    { fa: fa-sans,  en: en-sans }
     mono:    en-sans
-  radius: 2                      # px
+  radius: 20                     # px — مثل گوشه‌های پالت رسمی برند
   layout: two-column             # two-column | single
 
 tokens:
-  colors:                        # همه‌ی رنگ‌ها placeholder هستند تا امین مقدار واقعی را بدهد
-    - id: ink
-      name: { fa: "جوهر", en: "Ink" }
-      hex: "#0F0F10"
-      cmyk: [0, 0, 0, 94]        # دستی وارد شود؛ اگر خالی بماند موتور «تقریبی» حساب می‌کند
+  colors:                        # از «color palette.svg» در Brand_Assets_00. نام‌ها و نسبت مصرف پیشنهاد Claude است.
+    - id: midnight
+      name: { fa: "نیمه‌شب", en: "Midnight" }
+      hex: "#0F2027"
       role: primary              # primary | secondary | neutral | functional
-      usage: 0.55                # نسبت مصرف برای نمودار (جمع همه = 1)
-      placeholder: true
-    - id: paper
-      name: { fa: "کاغذ", en: "Paper" }
-      hex: "#F2EFE8"
+      usage: 0.45                # نسبت مصرف برای نمودار (جمع همه = 1) — پیشنهاد
+    - id: sand
+      name: { fa: "شن", en: "Sand" }
+      hex: "#D8CBBA"
       role: primary
-      usage: 0.25
-      placeholder: true
-    - id: signal
-      name: { fa: "سیگنال", en: "Signal" }
-      hex: "#FF5A1F"
+      usage: 0.3
+    - id: umber
+      name: { fa: "خاک سوخته", en: "Umber" }
+      hex: "#59453A"
       role: secondary
-      usage: 0.08
-      placeholder: true
-    - id: graphite
-      name: { fa: "گرافیت", en: "Graphite" }
-      hex: "#1E1E21"
+      usage: 0.1
+    - id: stone
+      name: { fa: "سنگ", en: "Stone" }
+      hex: "#8D8777"
       role: neutral
-      usage: 0.08
-      placeholder: true
-    - id: ash
-      name: { fa: "خاکستر", en: "Ash" }
-      hex: "#8C8A86"
-      role: neutral
-      usage: 0.04
-      placeholder: true
+      usage: 0.07
+    - id: clay
+      name: { fa: "رس", en: "Clay" }
+      hex: "#D9B18E"
+      role: secondary
+      usage: 0.05
+    - id: dune
+      name: { fa: "تپه", en: "Dune" }
+      hex: "#F2D4AE"
+      role: secondary
+      usage: 0.03
 
+  # فونت‌ها: «family» همان چیزی است که روی وب رندر می‌شود.
+  # «brandFont» فونت اصلی برند در فایل‌های طراحی است که لایسنس وب ندارد (ببین فصل تایپوگرافی).
   fonts:
     - id: fa-sans
       family: "Vazirmatn"
       cssFamily: "Vazirmatn Variable"
       script: arabic
-      weights: [100, 900]        # متغیر: بازه
+      weights: [100, 900]
       source: { type: self, package: "@fontsource-variable/vazirmatn" }
       license: { name: "OFL-1.1", redistributable: true, url: "https://github.com/rastikerdar/vazirmatn" }
       fallback: "Tahoma, sans-serif"
-      note: { fa: "موقت برای MVP؛ فونت فارسی نهایی برند هنوز انتخاب نشده.", en: "Temporary for the MVP; the final Persian brand font is not chosen yet." }
+      brandFont: { family: "Lahzeh", designer: "Hossein Heidari", license: "NoonFont — desktop free; Website/App licence €180", url: "https://noonfont.com/fonts/lahzeh" }
     - id: fa-serif
       family: "Markazi Text"
       cssFamily: "Markazi Text Variable"
@@ -89,8 +90,8 @@ tokens:
       source: { type: self, package: "@fontsource-variable/markazi-text" }
       license: { name: "OFL-1.1", redistributable: true, url: "https://github.com/BornaIz/markazitext" }
       fallback: "'Times New Roman', serif"
-      sizeAdjust: 1.12           # Markazi چشمی کوچک‌تر از Newsreader است
-      note: { fa: "موقت برای MVP؛ جفت سریف Newsreader.", en: "Temporary for the MVP; serif partner for Newsreader." }
+      sizeAdjust: 1.12           # Markazi چشمی کوچک‌تر از لاتین است
+      brandFont: { family: "Gramophone", designer: "Karim Ameri", license: "NoonFont — desktop free; Website/App licence €180", url: "https://noonfont.com/fonts/gramophone" }
     - id: en-sans
       family: "Mozilla Text"
       cssFamily: "Mozilla Text Variable"
@@ -107,6 +108,7 @@ tokens:
       source: { type: self, package: "@fontsource-variable/newsreader" }
       license: { name: "OFL-1.1", redistributable: true, url: "https://github.com/productiontype/Newsreader" }
       fallback: "Georgia, serif"
+      brandFont: { family: "Calluna", designer: "Jos Buivenga (exljbris)", license: "Regular free (web embedding with credit, no redistribution); other weights commercial", url: "https://exljbris.com/calluna.html" }
 
   typeScale:                     # یک مقیاس، دو line-height (fa / en)
     - { id: display, role: display, size: 72, weight: 400, leading: { fa: 1.35, en: 1.0 } }
@@ -123,46 +125,36 @@ tokens:
         durations: { fast: 150, base: 300, slow: 600 }   # میلی‌ثانیه
         placeholder: true
 
-  logos:                         # فایل‌های لوگو placeholder هستند
-    - id: symbol
-      name: { fa: "نشانه", en: "Symbol" }
-      files: { svg: assets/logo/symbol.svg }
-      minSize: { px: 24, mm: 6 }
-      clearSpace: "0.5x"         # x = ارتفاع نشانه
-      placeholder: true
-    - id: lockup-horizontal
-      name: { fa: "لاک‌آپ افقی دوزبانه", en: "Bilingual horizontal lockup" }
-      files: { svg: assets/logo/lockup-horizontal.svg }
-      primaryScript: fa
-      minSize: { px: 140, mm: 30 }
+  logos:                         # از Brand_Assets_00/Logotype
+    - id: wordmark
+      name: { fa: "لوگوتایپ", en: "Wordmark" }
+      files: { svg: assets/logo/wordmark.svg }
+      minSize: { px: 120, mm: 25 }
+      clearSpace: "1x"           # x = ارتفاع حرف A
+    - id: wordmark-umber
+      name: { fa: "لوگوتایپ روی زمینه‌ی روشن", en: "Wordmark on light" }
+      files: { svg: assets/logo/wordmark-umber.svg }
+      minSize: { px: 120, mm: 25 }
       clearSpace: "1x"
-      placeholder: true
-    - id: lockup-stacked
-      name: { fa: "لاک‌آپ عمودی دوزبانه", en: "Bilingual stacked lockup" }
-      files: { svg: assets/logo/lockup-stacked.svg }
-      primaryScript: fa
-      minSize: { px: 96, mm: 22 }
-      clearSpace: "1x"
-      placeholder: true
 
   materials:                     # برای فصل 3D — همه placeholder
-    - id: matte-ink
-      name: { fa: "جوهر مات", en: "Matte ink" }
-      baseColor: { ref: colors.ink }
+    - id: matte-midnight
+      name: { fa: "نیمه‌شب مات", en: "Matte midnight" }
+      baseColor: { ref: colors.midnight }
       roughness: 0.85
       metallic: 0
       ior: 1.45
       placeholder: true
-    - id: signal-plastic
-      name: { fa: "پلاستیک سیگنال", en: "Signal plastic" }
-      baseColor: { ref: colors.signal }
+    - id: clay-ceramic
+      name: { fa: "سرامیک رس", en: "Clay ceramic" }
+      baseColor: { ref: colors.clay }
       roughness: 0.35
       metallic: 0
       ior: 1.5
       placeholder: true
-    - id: paper-satin
-      name: { fa: "کاغذ ساتن", en: "Paper satin" }
-      baseColor: { ref: colors.paper }
+    - id: sand-satin
+      name: { fa: "شن ساتن", en: "Sand satin" }
+      baseColor: { ref: colors.sand }
       roughness: 0.6
       metallic: 0
       ior: 1.45
@@ -218,8 +210,8 @@ parts:                           # گروه‌بندی سایدبار
 
 ai:                              # مستقیم وارد brand.md و brand.fa.md می‌شود
   directives:
-    - fa: "اگر فونت برند در دسترس نیست، قبل از جایگزینی بپرس."
-      en: "If a brand font is unavailable, ask before substituting it."
+    - fa: "فونت‌های اصلی برند Calluna و Mozilla Text (لاتین) و Gramophone و Lahzeh (فارسی) هستند. روی وب جایگزین‌های رایگانشان استفاده می‌شود. اگر فونت در دسترس نیست، قبل از جایگزینی بپرس."
+      en: "Brand fonts are Calluna and Mozilla Text (Latin) and Gramophone and Lahzeh (Persian). The web uses free substitutes. If a font is unavailable, ask before substituting it."
     - fa: "لوگو را هرگز بازسازی، کج، کشیده یا آینه نکن؛ فقط از فایل‌های SVG این گاید استفاده کن."
       en: "Never redraw, skew, stretch or mirror the logo; only use the SVG files from this guide."
     - fa: "کدهای رنگ را دقیقاً همان‌طور که این‌جا آمده به کار ببر؛ رنگ نزدیک نساز."

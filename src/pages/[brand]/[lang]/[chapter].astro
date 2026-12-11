@@ -1,0 +1,39 @@
+---
+import Guide from '../../../layouts/Guide.astro';
+import { chapterList, listBrands, loadBrand, loadChapter } from '../../../lib/brand';
+import { renderChapter } from '../../../lib/markdown';
+import { t, type Lang } from '../../../lib/i18n';
+import { chapterUrl } from '../../../lib/paths';
+export function getStaticPaths() {
+  return listBrands().flatMap((brand) => { const b = loadBrand(brand);
+    return b.brand.languages.flatMap((lang) => b.chapters.map((chapter) => ({ params: { brand, lang, chapter } }))); });
+}
+const b = loadBrand(Astro.params.brand!);
+const lang = Astro.params.lang as Lang;
+const id = Astro.params.chapter!;
+const ch = loadChapter(b.brand.id, id, lang);
+if (!ch) throw new Error(`فصل «${id}» برای برند ${b.brand.id} فایل ندارد`);
+// اگر ترجمه نبود، متن زبان دیگر با جهت خودش نمایش داده می‌شود
+const r = renderChapter(b, ch.lang, ch.body);
+for (const w of r.warnings) console.warn(`⚠ ${b.brand.id}/${ch.lang}/${id}: ${w}`);
+const list = chapterList(b, lang);
+const i = b.chapters.indexOf(id);
+const prev = i > 0 ? list[i - 1] : null;
+const next = i < list.length - 1 ? list[i + 1] : null;
+const nf = new Intl.NumberFormat(lang === 'fa' ? 'fa-IR' : 'en', { minimumIntegerDigits: 2, useGrouping: false });
+---
+<Guide b={b} lang={lang} chapter={id} title={ch.title}>
+  <article class="chapter" data-chapter={id}>
+    <header class="ch-head">
+      <p class="ch-num">{nf.format(i + 1)}</p>
+      <h1 class="ch-title"><span class="mask"><span>{ch.title}</span></span></h1>
+      {r.sections.length > 1 && <nav class="ch-toc" aria-label={ch.title}><ol>{r.sections.map((s) => <li><a href={`#${s.id}`}>{s.title}</a></li>)}</ol></nav>}
+    </header>
+    {ch.fallbackFrom && <p class="untranslated"><span class="ph-badge">{t(lang, 'untranslated')}</span> {t(lang, 'untranslatedNote')}</p>}
+    <div class="ch-body" lang={ch.lang} dir={ch.lang === 'fa' ? 'rtl' : 'ltr'} set:html={r.html} />
+    <nav class="pager">
+      {prev ? <a class="prev" href={chapterUrl(b.brand.id, lang, prev.id)}><small>{t(lang, 'prev')}</small><span>{prev.title}</span></a> : <span></span>}
+      {next && <a class="next" href={chapterUrl(b.brand.id, lang, next.id)}><small>{t(lang, 'next')}</small><span>{next.title}</span></a>}
+    </nav>
+  </article>
+</Guide>

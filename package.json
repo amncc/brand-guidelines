@@ -1,0 +1,31 @@
+{
+  "name": "brand-guidelines",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "موتور گایدلاین زنده‌ی برند — RTL و دوزبانه",
+  "scripts": {
+    "assets": "node scripts/copy-assets.mjs",
+    "check": "node scripts/check.mjs",
+    "dev": "npm run assets && astro dev",
+    "build": "npm run check && npm run assets && astro build",
+    "preview": "astro preview"
+  },
+  "dependencies": {
+    "@fontsource-variable/markazi-text": "^5.3.1",
+    "@fontsource-variable/mozilla-text": "^5.3.1",
+    "@fontsource-variable/newsreader": "^5.3.1",
+    "@fontsource-variable/vazirmatn": "^5.3.1",
+    "@google/model-viewer": "^4.4.0",
+    "astro": "^7.5.0",
+    "rehype-stringify": "^10.0.1",
+    "remark-directive": "^4.0.0",
+    "remark-gfm": "^4.0.1",
+    "remark-parse": "^11.0.0",
+    "remark-rehype": "^11.1.2",
+    "unified": "^11.0.5",
+    "unist-util-visit": "^5.2.0",
+    "yaml": "^2.9.1",
+    "zod": "^4.6.7"
+  }
+}

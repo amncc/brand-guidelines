@@ -1,0 +1,8 @@
+---
+import { listBrands, loadBrand } from '../../lib/brand';
+import { chapterUrl } from '../../lib/paths';
+export function getStaticPaths() { return listBrands().map((brand) => ({ params: { brand } })); }
+const b = loadBrand(Astro.params.brand!);
+const target = chapterUrl(b.brand.id, b.brand.defaultLanguage);
+---
+<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="refresh" content={`0; url=${target}`}><link rel="canonical" href={target}><title>{b.brand.name.fa}</title></head><body><a href={target}>{b.brand.name.fa}</a></body></html>

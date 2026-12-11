@@ -1,0 +1,12 @@
+---
+import { listBrands, loadBrand } from '../lib/brand';
+import { chapterUrl } from '../lib/paths';
+const brands = listBrands().map(loadBrand);
+const first = brands[0];
+const target = chapterUrl(first.brand.id, first.brand.defaultLanguage);
+---
+<!doctype html>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="refresh" content={`0; url=${target}`}><title>گایدلاین زنده</title></head>
+<body style="font-family:Tahoma,sans-serif;background:#111;color:#eee;padding:2rem">
+<ul>{brands.map((b) => <li><a style="color:inherit" href={chapterUrl(b.brand.id, b.brand.defaultLanguage)}>{b.brand.name.fa} — {b.brand.name.en}</a></li>)}</ul>
+</body></html>

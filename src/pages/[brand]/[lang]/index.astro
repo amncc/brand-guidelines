@@ -1,0 +1,32 @@
+---
+import Guide from '../../../layouts/Guide.astro';
+import { chapterList, listBrands, loadBrand, tx } from '../../../lib/brand';
+import { formatDate, num, t, type Lang } from '../../../lib/i18n';
+import { chapterUrl } from '../../../lib/paths';
+export function getStaticPaths() {
+  return listBrands().flatMap((brand) => loadBrand(brand).brand.languages.map((lang) => ({ params: { brand, lang } })));
+}
+const b = loadBrand(Astro.params.brand!);
+const lang = Astro.params.lang as Lang;
+const other = lang === 'fa' ? 'en' : 'fa';
+const chapters = chapterList(b, lang);
+const nf = new Intl.NumberFormat(lang === 'fa' ? 'fa-IR' : 'en', { minimumIntegerDigits: 2, useGrouping: false });
+const cv = b.theme.cover;
+const coverColors = (cv.colors ?? []).map((c) => b.tokens.colors.find((x) => x.id === c)?.hex).filter(Boolean).join(',');
+---
+<Guide b={b} lang={lang} title={tx(b.brand.name, lang)} cover>
+  <section class="cover">
+    <canvas class="cover-media" data-dither={coverColors} aria-hidden="true"></canvas>
+    <div class="cover-inner">
+      <p class="cover-kicker">{lang === 'fa' ? 'گایدلاین برند' : 'Brand guidelines'}</p>
+      <h1 class="cover-title"><span class="mask"><span>{tx(b.brand.name, lang)}</span></span></h1>
+      <p class="cover-other" lang={other} dir={other === 'fa' ? 'rtl' : 'ltr'}>{tx(b.brand.name, other)}</p>
+      {b.brand.tagline && <p class="cover-tagline">{tx(b.brand.tagline, lang)}{(b.brand.tagline as any).placeholder && <span class="ph-badge">{t(lang, 'placeholder')}</span>}</p>}
+      <p class="cover-meta">{t(lang, 'version')} <span>{num(lang, b.brand.version)}</span> · {t(lang, 'updated')} {formatDate(lang, String(b.brand.updated))}</p>
+      <a class="pill cover-start" href={chapterUrl(b.brand.id, lang, b.chapters[0])}>{t(lang, 'start')} <span class="arrow" aria-hidden="true">→</span></a>
+    </div>
+  </section>
+  <section class="toc reveal">
+    <ol>{chapters.map((c, i) => <li><a href={chapterUrl(b.brand.id, lang, c.id)}><span class="n">{nf.format(i + 1)}</span><span class="tt">{c.title}</span><span class="arrow" aria-hidden="true">→</span></a></li>)}</ol>
+  </section>
+</Guide>

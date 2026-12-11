@@ -1,0 +1,82 @@
+---
+import '../lib/fonts';
+import '../styles/engine.css';
+import type { Brand } from '../lib/brand';
+import { chapterList, color, font, tx, hexToRgb } from '../lib/brand';
+import { dirOf, esc, t, type Lang } from '../lib/i18n';
+import { themeVars } from '../lib/theme';
+import { assetUrl, chapterUrl, url } from '../lib/paths';
+
+interface Props { b: Brand; lang: Lang; chapter?: string; title: string; description?: string; cover?: boolean }
+const { b, lang, chapter, title, description, cover } = Astro.props;
+const other: Lang = lang === 'fa' ? 'en' : 'fa';
+const id = b.brand.id;
+const chapters = chapterList(b, lang);
+const titleOf = (cid: string) => chapters.find((c) => c.id === cid)?.title ?? cid;
+const parts = b.parts ?? [{ title: { fa: t('fa', 'chapters'), en: t('en', 'chapters') }, chapters: b.chapters }];
+const indexOf = (cid: string) => b.chapters.indexOf(cid) + 1;
+const nf = new Intl.NumberFormat(lang === 'fa' ? 'fa-IR' : 'en', { minimumIntegerDigits: 2, useGrouping: false });
+const fullTitle = `${title} — ${tx(b.brand.name, lang)}`;
+---
+<!doctype html>
+<html lang={lang} dir={dirOf(lang)} data-mode={b.theme.mode} style={themeVars(b, lang)}>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>{fullTitle}</title>
+  <meta name="description" content={description ?? tx(b.brand.tagline, lang)} />
+  <meta name="theme-color" content={color(b, b.theme.background.ref).hex} />
+  <link rel="alternate" hreflang={other} href={chapterUrl(id, other, chapter)} />
+  <link rel="alternate" type="text/markdown" href={url(`${id}/${lang === 'fa' ? 'brand.fa.md' : 'brand.md'}`)} title="brand.md" />
+  <link rel="icon" href={assetUrl(id, b.tokens.logos[0].files.svg)} type="image/svg+xml" />
+  <script is:inline>document.documentElement.classList.add('js')</script>
+</head>
+<body class:list={[{ 'is-cover': cover }]}>
+  <a class="skip" href="#main">{t(lang, 'skip')}</a>
+  <header class="topbar">
+    <button type="button" class="icon-btn menu-btn" aria-controls="sidebar" aria-expanded="false" data-menu>{t(lang, 'menu')}</button>
+    <a class="brand-link" href={chapterUrl(id, lang)}><img src={assetUrl(id, b.tokens.logos[0].files.svg)} alt="" width="22" height="22" /><span>{tx(b.brand.name, lang)}</span></a>
+    <nav class="top-actions">
+      <a class="lang-switch" href={chapterUrl(id, other, chapter)} hreflang={other} lang={other} data-lang-switch>{t(lang, 'switchLang')}</a>
+      <button type="button" class="pill" aria-controls="essentials" aria-expanded="false" data-ess-open>{t(lang, 'essentials')}</button>
+    </nav>
+  </header>
+
+  <aside class="sidebar" id="sidebar">
+    <nav aria-label={t(lang, 'chapters')}>
+      {parts.map((p) => (
+        <div class="part">
+          <p class="part-title">{tx(p.title, lang)}</p>
+          <ol>
+            {p.chapters.filter((c) => b.chapters.includes(c)).map((c) => (
+              <li><a href={chapterUrl(id, lang, c)} aria-current={c === chapter ? 'page' : undefined}><span class="n">{nf.format(indexOf(c))}</span>{titleOf(c)}</a></li>
+            ))}
+          </ol>
+        </div>
+      ))}
+    </nav>
+    <p class="side-foot"><a href={url(`${id}/${lang === 'fa' ? 'brand.fa.md' : 'brand.md'}`)}>{t(lang, 'aiVersion')} · <span dir="ltr">{lang === 'fa' ? 'brand.fa.md' : 'brand.md'}</span></a></p>
+  </aside>
+
+  <main id="main" tabindex="-1"><slot /></main>
+
+  <aside class="essentials" id="essentials" aria-label={t(lang, 'essentials')} hidden>
+    <div class="ess-head"><h2>{t(lang, 'essentials')}</h2><button type="button" class="icon-btn" data-ess-close aria-label={t(lang, 'close')}>✕</button></div>
+    <section><h3>{t(lang, 'logos')}</h3>
+      <ul class="ess-logos">{b.tokens.logos.map((g) => (
+        <li><img src={assetUrl(id, g.files.svg)} alt="" /><span>{tx(g.name, lang)}</span>
+          <span class="ess-actions"><button type="button" class="copy" data-copy-svg={assetUrl(id, g.files.svg)} data-done={t(lang, 'copied')}>{t(lang, 'copy')} SVG</button><a href={assetUrl(id, g.files.svg)} download>{t(lang, 'download')}</a></span></li>
+      ))}</ul></section>
+    <section><h3>{t(lang, 'colors')}</h3>
+      <ul class="ess-colors">{b.tokens.colors.map((c) => (
+        <li><button type="button" class="copy ess-color" data-copy={c.hex.toUpperCase()} data-done={t(lang, 'copied')} style={`--sw:${c.hex}`}><i></i><span>{tx(c.name, lang)}</span><code dir="ltr">{c.hex.toUpperCase()}</code></button></li>
+      ))}</ul></section>
+    <section><h3>{t(lang, 'fonts')}</h3>
+      <ul class="ess-fonts">{b.tokens.fonts.map((f) => (
+        <li><button type="button" class="copy" data-copy={f.family} data-done={t(lang, 'copied')} style={`font-family:'${f.cssFamily}'`}>{f.script === 'arabic' ? 'آب' : 'Aa'} <span>{f.family}</span></button></li>
+      ))}</ul></section>
+  </aside>
+  <div class="scrim" data-scrim hidden></div>
+  <script>import '../scripts/guide.ts';</script>
+</body>
+</html>

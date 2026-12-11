@@ -1,0 +1,232 @@
+# ─────────────────────────────────────────────────────────────
+# brand.yaml — قالب پرشدنی برند aminxdesign
+# هر مقداری که در بیش از یک جا استفاده می‌شود فقط این‌جا تعریف می‌شود.
+# هر جا «placeholder: true» دیدی، یعنی مقدار موقت است و امین باید عوضش کند.
+# عددها، تاریخ‌ها و کدهای رنگ همیشه با رقم لاتین نوشته شوند؛ موتور در نسخه‌ی فارسی تبدیلشان می‌کند.
+# ─────────────────────────────────────────────────────────────
+schema: "0.1"
+
+brand:
+  id: aminxdesign
+  name: { fa: "امین‌ایکس‌دیزاین", en: "AminXDesign" }
+  tagline:                       # شعار — placeholder
+    fa: "طراحی برند، سه‌بعدی و موشن"
+    en: "Brand, 3D and motion design"
+    placeholder: true
+  languages: [fa, en]
+  defaultLanguage: fa
+  version: "0.1"
+  updated: 2026-12-11            # همیشه ISO؛ موتور در fa شمسی نشان می‌دهد
+  website: https://aminxdesign.com
+  contact: { email: "hello@example.com", placeholder: true }
+
+theme:                           # «پوسته» — تنها جایی که گاید دوم با این یکی فرق می‌کند
+  mode: dark                     # dark | light
+  background: { ref: colors.ink }
+  surface: { ref: colors.graphite }
+  text: { ref: colors.paper }
+  muted: { ref: colors.ash }
+  accent: { ref: colors.signal }
+  cover:
+    type: dither                 # image | video | gradient | dither | 3d
+    colors: [ink, signal]        # برای gradient/dither
+  fontRoles:                     # کدام خانواده برای کدام نقش
+    display: { fa: fa-serif, en: en-serif }
+    body:    { fa: fa-sans,  en: en-sans }
+    mono:    en-sans
+  radius: 2                      # px
+  layout: two-column             # two-column | single
+
+tokens:
+  colors:                        # همه‌ی رنگ‌ها placeholder هستند تا امین مقدار واقعی را بدهد
+    - id: ink
+      name: { fa: "جوهر", en: "Ink" }
+      hex: "#0F0F10"
+      cmyk: [0, 0, 0, 94]        # دستی وارد شود؛ اگر خالی بماند موتور «تقریبی» حساب می‌کند
+      role: primary              # primary | secondary | neutral | functional
+      usage: 0.55                # نسبت مصرف برای نمودار (جمع همه = 1)
+      placeholder: true
+    - id: paper
+      name: { fa: "کاغذ", en: "Paper" }
+      hex: "#F2EFE8"
+      role: primary
+      usage: 0.25
+      placeholder: true
+    - id: signal
+      name: { fa: "سیگنال", en: "Signal" }
+      hex: "#FF5A1F"
+      role: secondary
+      usage: 0.08
+      placeholder: true
+    - id: graphite
+      name: { fa: "گرافیت", en: "Graphite" }
+      hex: "#1E1E21"
+      role: neutral
+      usage: 0.08
+      placeholder: true
+    - id: ash
+      name: { fa: "خاکستر", en: "Ash" }
+      hex: "#8C8A86"
+      role: neutral
+      usage: 0.04
+      placeholder: true
+
+  fonts:
+    - id: fa-sans
+      family: "Vazirmatn"
+      cssFamily: "Vazirmatn Variable"
+      script: arabic
+      weights: [100, 900]        # متغیر: بازه
+      source: { type: self, package: "@fontsource-variable/vazirmatn" }
+      license: { name: "OFL-1.1", redistributable: true, url: "https://github.com/rastikerdar/vazirmatn" }
+      fallback: "Tahoma, sans-serif"
+      note: { fa: "موقت برای MVP؛ فونت فارسی نهایی برند هنوز انتخاب نشده.", en: "Temporary for the MVP; the final Persian brand font is not chosen yet." }
+    - id: fa-serif
+      family: "Markazi Text"
+      cssFamily: "Markazi Text Variable"
+      script: arabic
+      weights: [400, 700]
+      source: { type: self, package: "@fontsource-variable/markazi-text" }
+      license: { name: "OFL-1.1", redistributable: true, url: "https://github.com/BornaIz/markazitext" }
+      fallback: "'Times New Roman', serif"
+      sizeAdjust: 1.12           # Markazi چشمی کوچک‌تر از Newsreader است
+      note: { fa: "موقت برای MVP؛ جفت سریف Newsreader.", en: "Temporary for the MVP; serif partner for Newsreader." }
+    - id: en-sans
+      family: "Mozilla Text"
+      cssFamily: "Mozilla Text Variable"
+      script: latin
+      weights: [200, 700]
+      source: { type: self, package: "@fontsource-variable/mozilla-text" }
+      license: { name: "OFL-1.1", redistributable: true, url: "https://fonts.google.com/specimen/Mozilla+Text" }
+      fallback: "system-ui, sans-serif"
+    - id: en-serif
+      family: "Newsreader"
+      cssFamily: "Newsreader Variable"
+      script: latin
+      weights: [200, 800]
+      source: { type: self, package: "@fontsource-variable/newsreader" }
+      license: { name: "OFL-1.1", redistributable: true, url: "https://github.com/productiontype/Newsreader" }
+      fallback: "Georgia, serif"
+
+  typeScale:                     # یک مقیاس، دو line-height (fa / en)
+    - { id: display, role: display, size: 72, weight: 400, leading: { fa: 1.35, en: 1.0 } }
+    - { id: h1,      role: display, size: 48, weight: 400, leading: { fa: 1.45, en: 1.1 } }
+    - { id: h2,      role: display, size: 32, weight: 500, leading: { fa: 1.5,  en: 1.2 } }
+    - { id: body,    role: body,    size: 18, weight: 400, leading: { fa: 1.9,  en: 1.55 } }
+    - { id: caption, role: body,    size: 14, weight: 400, leading: { fa: 1.8,  en: 1.45 } }
+
+  motion:
+    easings:
+      - id: brand
+        name: { fa: "منحنی برند", en: "Brand curve" }
+        bezier: [0.2, 0.0, 0.0, 1.0]
+        durations: { fast: 150, base: 300, slow: 600 }   # میلی‌ثانیه
+        placeholder: true
+
+  logos:                         # فایل‌های لوگو placeholder هستند
+    - id: symbol
+      name: { fa: "نشانه", en: "Symbol" }
+      files: { svg: assets/logo/symbol.svg }
+      minSize: { px: 24, mm: 6 }
+      clearSpace: "0.5x"         # x = ارتفاع نشانه
+      placeholder: true
+    - id: lockup-horizontal
+      name: { fa: "لاک‌آپ افقی دوزبانه", en: "Bilingual horizontal lockup" }
+      files: { svg: assets/logo/lockup-horizontal.svg }
+      primaryScript: fa
+      minSize: { px: 140, mm: 30 }
+      clearSpace: "1x"
+      placeholder: true
+    - id: lockup-stacked
+      name: { fa: "لاک‌آپ عمودی دوزبانه", en: "Bilingual stacked lockup" }
+      files: { svg: assets/logo/lockup-stacked.svg }
+      primaryScript: fa
+      minSize: { px: 96, mm: 22 }
+      clearSpace: "1x"
+      placeholder: true
+
+  materials:                     # برای فصل 3D — همه placeholder
+    - id: matte-ink
+      name: { fa: "جوهر مات", en: "Matte ink" }
+      baseColor: { ref: colors.ink }
+      roughness: 0.85
+      metallic: 0
+      ior: 1.45
+      placeholder: true
+    - id: signal-plastic
+      name: { fa: "پلاستیک سیگنال", en: "Signal plastic" }
+      baseColor: { ref: colors.signal }
+      roughness: 0.35
+      metallic: 0
+      ior: 1.5
+      placeholder: true
+    - id: paper-satin
+      name: { fa: "کاغذ ساتن", en: "Paper satin" }
+      baseColor: { ref: colors.paper }
+      roughness: 0.6
+      metallic: 0
+      ior: 1.45
+      placeholder: true
+
+  lights:
+    - id: studio-soft
+      name: { fa: "استودیوی نرم", en: "Soft studio" }
+      hdri: "studio_small_09 (Poly Haven, CC0)"
+      lights:
+        - { role: key,  intensity: 1.0,  kelvin: 5600, angle: 45 }
+        - { role: fill, intensity: 0.35, kelvin: 6500, angle: -60 }
+        - { role: rim,  intensity: 0.8,  kelvin: 4300, angle: 160 }
+      placeholder: true
+
+  cameras:
+    - id: hero
+      name: { fa: "قهرمان", en: "Hero" }
+      focal: 85
+      angle: 15                  # درجه، از افق
+      height: { fa: "هم‌سطح سوژه", en: "Subject level" }
+      dof: { fstop: 4 }
+      aspect: "4:5"
+      placeholder: true
+
+  renders:
+    - id: final
+      name: { fa: "خروجی نهایی", en: "Final" }
+      software:
+        - { app: "Cinema 4D", engine: "Redshift" }
+        - { app: "Blender", engine: "Cycles", free: true }
+      samples: { fa: "تطبیقی، آستانه‌ی 0.01", en: "Adaptive, threshold 0.01" }
+      resolution: "2160×2700"
+      colorSpace: "ACEScg → sRGB"
+      output: "EXR 16-bit (multilayer) + PNG"
+      placeholder: true
+
+  models:
+    - id: cover
+      name: { fa: "مدل نمونه", en: "Sample model" }
+      src: null                  # مسیر GLB (حداکثر ۵ مگابایت، فشرده با Draco/Meshopt)
+      poster: null
+      placeholder: true
+
+# ترتیب فصل‌ها برای این برند (تصمیم امین: قابل تغییر برای هر برند)
+chapters: [intro, strategy, language, logo, color, typography, motion, layout, 3d, resources]
+
+parts:                           # گروه‌بندی سایدبار
+  - { title: { fa: "برند", en: "Brand" },           chapters: [intro, strategy, language] }
+  - { title: { fa: "هویت بصری", en: "Visual identity" }, chapters: [logo, color, typography, motion, layout] }
+  - { title: { fa: "سه‌بعدی", en: "3D" },           chapters: [3d] }
+  - { title: { fa: "منابع", en: "Resources" },      chapters: [resources] }
+
+ai:                              # مستقیم وارد brand.md و brand.fa.md می‌شود
+  directives:
+    - fa: "اگر فونت برند در دسترس نیست، قبل از جایگزینی بپرس."
+      en: "If a brand font is unavailable, ask before substituting it."
+    - fa: "لوگو را هرگز بازسازی، کج، کشیده یا آینه نکن؛ فقط از فایل‌های SVG این گاید استفاده کن."
+      en: "Never redraw, skew, stretch or mirror the logo; only use the SVG files from this guide."
+    - fa: "کدهای رنگ را دقیقاً همان‌طور که این‌جا آمده به کار ببر؛ رنگ نزدیک نساز."
+      en: "Use colour values exactly as listed; do not approximate them."
+    - fa: "در متن فارسی از نیم‌فاصله، ارقام فارسی و نشانه‌گذاری فارسی (، ؛ ؟ « ») استفاده کن."
+      en: "In Persian text use ZWNJ, Persian digits and Persian punctuation (، ؛ ؟ « »)."
+    - fa: "متن فارسی را justify نکن و کشیده (ـ) اضافه نکن."
+      en: "Do not justify Persian text and never insert tatweel (ـ)."
+    - fa: "هر بخشی که با «جای خالی» علامت خورده هنوز نهایی نیست؛ از آن نقل نکن."
+      en: "Anything marked “placeholder” is not final; do not quote it as fact."

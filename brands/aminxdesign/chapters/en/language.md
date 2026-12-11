@@ -7,28 +7,63 @@ The brand is heard as much as it is seen. AminXDesign sounds like an experienced
 
 ## Voice {#voice}
 
-Three qualities that should come through in everything, from an Instagram caption to a quote.
+Three qualities shape how AminXDesign sounds, from an Instagram caption to a quote. Choose one to see what it means in practice.
 
-:::values
-- **Precise** Numbers and detail instead of adjectives. “Delivered in 10 working days”, not “fast delivery”.
-- **Warm** Talk to people, not about them. “Send me your idea”, not “Valued clients may…”.
-- **Confident** No exaggeration and no apologising. Show the work and let it speak.
+:::voice
+- **Precise** We give the number, the date and the file. If something is not settled yet, we say so.
+  - We are: Specific, Measured, Factual, Clear
+  - We are not: Vague, Exaggerated, Approximate, Wordy
+- **Warm** We talk to people, not about them, the way an experienced designer talks to a client at the same table.
+  - We are: Friendly, Direct, Patient, Human
+  - We are not: Cold, Formal, Distant, Salesy
+- **Confident** No exaggeration and no apology. We show the work and let it speak.
+  - We are: Calm, Assured, Concise, Honest
+  - We are not: Boastful, Apologetic, Hesitant, Loud
 :::
 
 :::proposal
-These three qualities and their examples are proposals, drawn from Amin's about text and the brand's visual feel.
+These three qualities and their word lists are proposals, drawn from Amin's about text and the brand's visual feel.
 :::
 
-## Tone by situation {#tone}
+## In practice {#in-practice}
 
-The voice stays the same; the tone changes with the situation.
+The voice stays the same; the tone changes with the situation. Each line here shows one situation at work.
 
-| Situation | Tone | Example |
+:::practice
+- A study of light on clay. One sphere, one shadow.
+  **Portfolio caption** Short and visual. Name what the eye sees, then stop.
+- Three stages, two rounds of changes, final files in 14 days.
+  **Client proposal** Clear and professional. Let the numbers do the persuading.
+- The final render arrives a day late; a preview is ready today.
+  **Delay or error** Honest and solution-first. Say what happened and what comes next.
+- Played with rim light this week. Which one do you like more?
+  **Social media** Friendly and curious. Invite a reply instead of announcing.
+:::
+
+## Do and don't {#do-dont}
+
+The same rules, side by side, in the places our words show up most.
+
+:::rules
+| Place | Do | Don't |
 |---|---|---|
-| Portfolio caption | Short, visual | A study of light on clay; one sphere, one shadow. |
-| Client proposal | Clear, professional | Three stages, two rounds of changes, final files in 14 days. |
-| Error or delay | Honest, solution-first | The final render will arrive a day late; a preview is ready today. |
-| Social media | Friendly, curious | Played with rim light this week. Which one do you like more? |
+| Headlines | Light that stays in mind. | Next-level creative 3D solutions for your brand! |
+| Captions | Clay, rim light, one long shadow. | Super cool render, hope you like it!!! |
+| Buttons | See the project | Click here |
+| Delays | The final file arrives Thursday instead of Wednesday. | Sorry for any inconvenience caused. |
+:::
+
+## Writing tips {#tips}
+
+Five habits keep the voice steady, whoever is writing.
+
+:::principles
+- **Lead with the work** Show the image or the result first; the story can follow.
+- **Use the real number** Write 10 working days, not fast. If it is an estimate, say so.
+- **Name the thing** Render, model, lighting. Use the word a designer would use, not a vague category.
+- **No hype** No “best”, no “unique”, no exclamation marks. The work is enough.
+- **End with the next step** A message to a client closes with what happens next and when.
+:::
 
 ## Tagline {#tagline}
 

@@ -84,6 +84,52 @@ export function renderChapter(b: Brand, lang: Lang, body: string): Rendered {
           }
           if (groups.length) { n.children = [el('div', ['dd-grid', ...(groups.length === 1 ? ['dd-one'] : [])], groups)]; props.className = ['blk', 'dd']; }
         }
+        // صدا به سبک Joisti: سه واژه‌ی بزرگ قابل کلیک؛ هرکدام «نمای کلی»، «هستیم» و «نیستیم»
+        if (name === 'voice' || name === 'practice') {
+          const el = (tag: string, cls: string[] | null, children: any[], extra: Record<string, any> = {}) => ({ type: 'vcNode', data: { hName: tag, hProperties: { ...(cls ? { className: cls } : {}), ...extra } }, children });
+          const txt = (value: string) => ({ type: 'text', value });
+          const list = n.children.find((c: any) => c.type === 'list');
+          const items: any[] = list?.children ?? [];
+          const uid = `v${Math.abs([...plainText(n)].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) | 0, 7)).toString(36)}`;
+          if (name === 'voice') {
+            const words: any[] = []; const panels: any[] = [];
+            items.forEach((li: any, k: number) => {
+              const p = li.children.find((c: any) => c.type === 'paragraph');
+              const strong = p?.children.find((c: any) => c.type === 'strong');
+              const word = strong ? plainText(strong).trim() : `#${k + 1}`;
+              const rest = (p?.children ?? []).filter((c: any) => c !== strong);
+              if (rest[0]?.type === 'text') rest[0] = { ...rest[0], value: rest[0].value.replace(/^\s+/, '') };
+              const cols: any[] = [];
+              const sub = li.children.find((c: any) => c.type === 'list');
+              (sub?.children ?? []).forEach((sl: any, j: number) => {
+                const s = plainText(sl).trim(); const m = s.match(/^([^:：]+)[:：]\s*(.*)$/s);
+                const label = m ? m[1].trim() : ''; const vals = (m ? m[2] : s).split(/\s*[,،]\s*/).filter(Boolean);
+                cols.push(el('div', ['vc-col', ...(j ? ['vc-not'] : [])], [el('span', ['vc-k'], [txt(label)]), el('ul', null, vals.map((v) => el('li', null, [txt(v)])))]));
+              });
+              const on = k === 0;
+              words.push(el('button', ['vc-w'], [txt(word)], { type: 'button', role: 'tab', id: `${uid}-t${k}`, 'aria-selected': on ? 'true' : 'false', 'aria-controls': `${uid}-p${k}`, tabIndex: on ? 0 : -1 }));
+              panels.push(el('div', ['vc-panel', ...(on ? ['on'] : [])], [
+                el('div', ['vc-ov'], [el('span', ['vc-k'], [txt(t(lang, 'overview'))]), el('p', null, rest)]),
+                ...cols,
+              ], { role: 'tabpanel', id: `${uid}-p${k}`, 'aria-labelledby': `${uid}-t${k}` }));
+            });
+            n.children = [el('div', ['vc-words'], words, { role: 'tablist' }), el('div', ['vc-panels'], panels)];
+            props['data-voice'] = '';
+          } else {
+            n.children = [el('div', ['pc-grid'], items.map((li: any) => {
+              const p = li.children.find((c: any) => c.type === 'paragraph');
+              const kids: any[] = p?.children ?? [];
+              const si = kids.findIndex((c: any) => c.type === 'strong');
+              const quote = (si < 0 ? kids : kids.slice(0, si)).map((c: any) => c.type === 'text' ? { ...c, value: c.value.replace(/\s+$/, '') } : c).filter((c: any) => c.type !== 'break');
+              const title = si < 0 ? [] : kids[si].children;
+              const desc = si < 0 ? [] : kids.slice(si + 1).map((c: any, j: number) => j === 0 && c.type === 'text' ? { ...c, value: c.value.replace(/^\s+/, '') } : c);
+              return el('figure', ['pc'], [
+                el('div', ['pc-card'], [el('blockquote', ['pc-q'], quote)]),
+                el('figcaption', ['pc-cap'], [el('strong', null, title), ...(desc.length ? [el('p', null, desc)] : [])]),
+              ]);
+            }))];
+          }
+        }
         if (name === 'spectrum') {
           const v = Math.max(0, Math.min(1, parseFloat(a.value ?? '0.5')));
           props.style = `--v:${v}`;

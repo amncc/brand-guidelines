@@ -42,6 +42,7 @@ So it is clear what is final, every part of the guide has one of two states.
 ## Version and changes {#changelog}
 
 :::timeline
+- **2026-12-12** Version 0.7: Amin's ten new fixes: a Language chapter rebuilt like Joisti (a Voice card with three clickable words, In practice cards, do and don't, writing tips), Essentials that opens on hover with a curved tab, a taller glass pill, glass only where Joisti uses it, a pattern maker without the outer card, softer hovers, a smoother sidebar, every section animating in and the cover title no longer clipped.
 - **2026-12-12** Version 0.6: Amin's fourteen fixes to match Joisti's behaviour: Essentials info on the heading line, palette and logo tabs with proper contrast, a glass cursor label, an exact dot on the curve and larger motion demos, a pattern maker with dropdown and full screen, two-column do and don't, a grid slider, multi-select Resources, a glass search window, an accordion mobile sidebar and Apple-style glass.
 - **2026-12-11** Version 0.5: Amin's eleven fixes: fluid sizing up to 4K, cover contrast, icon micro-motion, logo and photo bentos, cursor labels and a Try it panel in Typography, a curve card and nine looping motion demos, a new pattern-maker panel, a file-manager Resources page and a compact Essentials panel.
 - **2026-12-11** Version 0.4: Joisti-style shell rebuild (sidebar, dithered hero, sections, pager, cover, mobile menu, entrance motion), neutral chrome and the AXD symbol.

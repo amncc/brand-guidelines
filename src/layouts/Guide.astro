@@ -95,8 +95,7 @@ const icon = {
     </nav>
     <div class="side-foot">
       <a class="btn btn-kit" href={url(`${id}/brand-kit.zip`)} download><Fragment set:html={iaDl()} />{t(lang, 'brandKit')}</a>
-      <p class="side-links"><a href={chapterUrl(id, other, chapter)} hreflang={other} lang={other} data-lang-switch>{t(lang, 'switchLang')}</a></p>
-      <p class="side-date">{t(lang, 'updated')} {formatDate(lang, String(b.brand.updated))}</p>
+      <p class="side-meta"><span class="side-date">{t(lang, 'updated')} {formatDate(lang, String(b.brand.updated))}</span><a class="side-lang" href={chapterUrl(id, other, chapter)} hreflang={other} lang={other} data-lang-switch>{t(lang, 'switchLang')}</a></p>
     </div>
   </aside>
 

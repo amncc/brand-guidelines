@@ -8,16 +8,32 @@ const LANG = body.dataset.lang ?? 'fa';
 const RTL = root.dir === 'rtl';
 
 // ───────── ظاهر شدن با اسکرول ─────────
-// مثل Joisti: متن سکشن‌ها جدا وارد می‌شود و کارت‌های هر شبکه پشت سر هم
-const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -6% 0px' });
-$$('.sec-label, .lead-text, .sec-head, .sec-text').forEach((el) => el.classList.add('reveal'));
+// مثل Joisti: همه‌ی بخش‌های صفحه (برچسب، متن، عنوان سکشن، بلوک‌ها) پشت سر هم وارد می‌شوند؛
+// پنهان بودن اولیه در CSS است (نه با JS) تا بخش‌های بالای صفحه هم واقعاً انیمیت شوند.
+const REVEAL = '.sec-label, .lead-text, .sec-head, .sec-text, .sec-media > *';
+let firstBatch = true;
+const io = new IntersectionObserver((es) => {
+  const vis = es.filter((e) => e.isIntersecting).sort((x, y) => x.boundingClientRect.top - y.boundingClientRect.top || x.boundingClientRect.left - y.boundingClientRect.left);
+  vis.forEach((e, k) => {
+    const el = e.target as HTMLElement;
+    const d = (firstBatch ? .32 : 0) + Math.min(k, 8) * .085;
+    el.style.setProperty('--d', `${d}s`);
+    el.classList.add('in'); io.unobserve(el);
+    const kids = el.classList.contains('stagger') ? Math.min(el.children.length, 12) : 0;
+    setTimeout(() => { el.classList.add('done'); el.style.removeProperty('--d'); }, (d + 1.3 + kids * .08) * 1000);
+  });
+  if (vis.length) firstBatch = false;
+}, { rootMargin: '0px 0px -5% 0px' });
 $$('.sec-media > *').forEach((el) => {
-  const kids = Array.from(el.children).filter((k) => !(k instanceof HTMLScriptElement));
-  const grid = getComputedStyle(el).display.includes('grid') && kids.length >= 3 && kids.length <= 40;
-  if (grid) { el.classList.add('stagger'); kids.forEach((k, i) => (k as HTMLElement).style.setProperty('--i', String(Math.min(i, 12)))); }
-  else el.classList.add('reveal');
+  const g = getComputedStyle(el).display.includes('grid') ? el : $(':scope > .pc-grid, :scope > .dd-grid, :scope > ul', el);
+  const kids = g ? Array.from(g.children).filter((k) => !(k instanceof HTMLScriptElement)) : [];
+  if (g && getComputedStyle(g).display.includes('grid') && kids.length >= 2 && kids.length <= 40) {
+    el.classList.add('stagger'); if (g !== el) g.classList.add('stagger-g');
+    kids.forEach((k, i) => (k as HTMLElement).style.setProperty('--i', String(Math.min(i, 12))));
+  }
 });
-$$('.reveal, .stagger').forEach((el) => io.observe(el));
+if (reduced) $$(REVEAL).forEach((el) => el.classList.add('in', 'done'));
+else $$(REVEAL).forEach((el) => io.observe(el));
 
 // ───────── کپی ─────────
 async function copyText(s: string) {
@@ -368,10 +384,29 @@ function closeDrawers() {
   if (ess) { ess.classList.remove('open'); ess.inert = true; } essBtn?.setAttribute('aria-expanded', 'false');
   scrim?.classList.remove('on');
 }
-essBtn?.addEventListener('click', () => {
-  const open = !ess!.classList.contains('open'); closeDrawers();
-  if (open) { ess!.classList.add('open'); ess!.inert = false; essBtn.setAttribute('aria-expanded', 'true'); ess!.focus({ preventScroll: true }); }
+function essSetOpen(open: boolean, focus = false) {
+  if (!ess || !essBtn) return;
+  if (open) { if (side?.classList.contains('open')) closeDrawers(); ess.classList.add('open'); ess.inert = false; essBtn.setAttribute('aria-expanded', 'true'); if (focus) ess.focus({ preventScroll: true }); }
+  else { ess.classList.remove('open'); ess.inert = true; essBtn.setAttribute('aria-expanded', 'false'); }
+}
+essBtn?.addEventListener('click', (e) => {
+  // کلیکی که بلافاصله بعد از باز شدن با هاور می‌آید نباید پنل را ببندد
+  if (Date.now() - essHoverAt < 450 && ess!.classList.contains('open')) return;
+  essSetOpen(!ess!.classList.contains('open'), (e as PointerEvent).detail === 0);
 });
+// Joisti: با نزدیک شدن نشانگر به زبانه باز و با دور شدن از پنل بسته می‌شود (فقط روی دستگاه‌های دارای ماوس)
+let essHoverAt = 0; let essT = 0;
+if (ess && essBtn && matchMedia('(hover: hover) and (pointer: fine)').matches) {
+  const arm = (fn: () => void, ms: number) => { clearTimeout(essT); essT = window.setTimeout(fn, ms); };
+  essBtn.addEventListener('pointerenter', () => arm(() => { if (!ess.classList.contains('open')) { essHoverAt = Date.now(); essSetOpen(true); } }, 70));
+  essBtn.addEventListener('pointerleave', () => { if (!ess.classList.contains('open')) clearTimeout(essT); });
+  ess.addEventListener('pointerenter', () => clearTimeout(essT));
+  ess.addEventListener('pointerleave', (e) => {
+    if ((e.relatedTarget as Element | null)?.closest?.('[data-ess-open]')) return;
+    if (ess.contains(document.activeElement) && document.activeElement !== ess && (document.activeElement as HTMLElement).matches(':focus-visible')) return;
+    arm(() => essSetOpen(false), 320);
+  });
+}
 // پنل ضروری‌ها مثل Joisti اسکریم ندارد؛ با کلیک بیرون یا Esc بسته می‌شود
 document.addEventListener('pointerdown', (e) => {
   if (!ess?.classList.contains('open')) return;
@@ -384,6 +419,10 @@ sideOpen?.addEventListener('click', () => {
   if (open) { side!.classList.add('open'); scrim?.classList.add('on'); sideOpen.setAttribute('aria-expanded', 'true'); }
   root.classList.toggle('sheet-open', open && mobile());
 });
+// بعد از پایان حرکت سایدبار، یک resize می‌فرستیم تا دیترها و اسلایدرها با عرض تازه دوباره رسم شوند
+// (در طول حرکت چیزی دوباره رسم نمی‌شود تا لگ نداشته باشد)
+const mainEl = $('main');
+mainEl?.addEventListener('transitionend', (e) => { if (e.target === mainEl && e.propertyName.startsWith('margin')) dispatchEvent(new Event('resize')); });
 function setSideHidden(h: boolean) {
   root.classList.toggle('side-hidden', h);
   try { localStorage.setItem('side-hidden', h ? '1' : '0'); } catch { /* حالت خصوصی */ }
@@ -719,3 +758,20 @@ ${site ? `<div><a href="https://${e(site.replace(/^https?:\/\//, ''))}" style="c
 });
 
 export {};
+
+// ───────── صدا: سه واژه‌ی قابل کلیک (Joisti) ─────────
+$$('[data-voice]').forEach((v) => {
+  const tabs = $$<HTMLButtonElement>('.vc-w', v); const panels = $$('.vc-panel', v);
+  const pick = (k: number, focus = false) => {
+    tabs.forEach((t, j) => { const on = j === k; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; panels[j]?.classList.toggle('on', on); });
+    if (focus) tabs[k].focus();
+  };
+  tabs.forEach((t, k) => {
+    t.addEventListener('click', () => pick(k));
+    t.addEventListener('keydown', (e) => {
+      const fwd = RTL ? 'ArrowLeft' : 'ArrowRight'; const back = RTL ? 'ArrowRight' : 'ArrowLeft';
+      const n = e.key === fwd ? k + 1 : e.key === back ? k - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : null;
+      if (n == null) return; e.preventDefault(); pick((n + tabs.length) % tabs.length, true);
+    });
+  });
+});

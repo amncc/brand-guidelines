@@ -423,8 +423,8 @@ function ditherMaker({ b, l }: Ctx) {
         <div class="mk-sws">${ps.map((p, i) => { const cs = p.colors.map((c) => color(b, c)); return `<button type="button" class="mk-pair" data-mk-pair="${cs.map((c) => c.hex).join(',')}" aria-pressed="${i === 0}" aria-label="${esc(pname(cs))}" data-name="${esc(pname(cs))}" style="--sw:${sw(cs)}"></button>`; }).join('')}</div></div>
       ${sfield(fa ? 'تعداد مربع در عرض' : 'Squares across', 'density', 40, 260, 120).replace('data-sf="density"', 'data-sf="density" data-mk-density')}
       <div class="mk-aspect" role="group" aria-label="${t(l, 'aspectRatio')}">${aspects.map(([v, ic, f, e], i) => `<button type="button" data-mk-aspect="${v}" aria-pressed="${i === 1}" aria-label="${fa ? f : e}" title="${fa ? f : e}">${ic}</button>`).join('')}</div>
-      <div class="mk-actions"><button type="button" class="mk-btn" data-mk-shuffle>${ia(SVG.shuffle, 'f')}${t(l, 'shuffle')}</button>
-      <button type="button" class="mk-btn mk-solid" data-mk-download>${ia(SVG.dl, 'd')}${t(l, 'downloadPng')}</button></div>
+      <div class="mk-actions"><button type="button" class="mk-btn" data-mk-shuffle>${ia(SVG.repeat, 'f')}${t(l, 'shuffle')}</button>
+      <button type="button" class="mk-btn mk-solid" data-mk-download>${ia(SVG.dlLine, 'd')}${t(l, 'downloadPng')}</button></div>
     </div></div>`;
 }
 
@@ -555,6 +555,6 @@ export const DATA_BLOCKS: Record<string, (c: Ctx) => string> = {
   'camera-preset': cameraPreset, 'render-preset': renderPreset, download,
 };
 // بلوک‌هایی که محتوای Markdown خودشان را نگه می‌دارند
-export const WRAP_BLOCKS = ['do-dont', 'values', 'timeline', 'spectrum', 'quote', 'placeholder', 'proposal', 'image-grid', 'gallery', 'note', 'principles', 'rules'];
+export const WRAP_BLOCKS = ['do-dont', 'values', 'voice', 'practice', 'timeline', 'spectrum', 'quote', 'placeholder', 'proposal', 'image-grid', 'gallery', 'note', 'principles', 'rules'];
 // بلوک‌هایی که در ستون متن (کنار عنوان سکشن) می‌مانند؛ بقیه تمام‌عرض زیر آن می‌آیند
 export const TEXT_BLOCKS = ['note', 'placeholder', 'proposal', 'timeline', 'spectrum', 'principles'];

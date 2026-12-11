@@ -42,6 +42,7 @@ So it is clear what is final, every part of the guide has one of two states.
 ## Version and changes {#changelog}
 
 :::timeline
+- **2026-12-11** Version 0.5: Amin's eleven fixes: fluid sizing up to 4K, cover contrast, icon micro-motion, logo and photo bentos, cursor labels and a Try it panel in Typography, a curve card and nine looping motion demos, a new pattern-maker panel, a file-manager Resources page and a compact Essentials panel.
 - **2026-12-11** Version 0.4: Joisti-style shell rebuild (sidebar, dithered hero, sections, pager, cover, mobile menu, entrance motion), neutral chrome and the AXD symbol.
 - **2026-12-11** Version 0.3: fifteen chapters, search, Essentials drawer, brand kit download, symbol and app icon, renders, illustration, icons, mockups and a pattern maker.
 - **2026-12-11** Version 0.2: the brand's real logo, palette, fonts and about text from the asset folder.

@@ -14,7 +14,7 @@ brand:
     en: "3D Artist & Visual Designer"
   languages: [fa, en]
   defaultLanguage: fa
-  version: "0.4"
+  version: "0.5"
   updated: 2026-12-11            # همیشه ISO؛ موتور در fa شمسی نشان می‌دهد
   website: https://aminxdesign.com
   favicon: assets/logo/app-icon.svg
@@ -31,12 +31,12 @@ theme:                           # «پوسته» — تنها جایی که گ�
   accent: { ref: colors.clay }
   cover:
     type: dither                 # image | video | gradient | dither | 3d
-    colors: [ink, midnight, clay, dune]   # برای gradient/dither (دو رنگ یا بیشتر)
+    colors: [ink, midnight, umber, clay]   # فقط تیره تا میانه، تا متن سفید روی کاور خوانا بماند (v0.5)
   hero:                          # دیتر بالای هر فصل؛ به ترتیب فصل‌ها می‌چرخد (پیشنهاد)
-    - [ink, midnight, clay, dune]
-    - [ink, umber, clay, sand]
-    - [ink, midnight, stone, sand]
-    - [ink, umber, dune]
+    - [ink, midnight, umber, clay]
+    - [ink, umber, clay]
+    - [ink, midnight, stone]
+    - [ink, midnight, umber]
   fontRoles:                     # کدام خانواده برای کدام نقش (روی وب)
     display: { fa: fa-serif, en: en-serif }
     body:    { fa: fa-sans,  en: en-sans }

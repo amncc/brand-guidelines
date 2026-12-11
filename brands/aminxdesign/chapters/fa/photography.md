@@ -22,16 +22,13 @@ title: عکاسی و رندر
 
 روی هر تصویر بزن تا بزرگ شود.
 
-:::gallery{layout="mosaic"}
+:::gallery{layout="bento" captions="off"}
 ![کره‌ی رس روی سکوی خاک‌سوخته](assets/photos/clay-sphere.jpg "کره‌ی رس · شن")
 ![حلقه با نور لبه روی نیمه‌شب](assets/photos/midnight-torus.jpg "نور لبه · نیمه‌شب")
 ![قوس‌های پشت‌سرهم](assets/photos/dune-arches.jpg "قوس‌ها · تپه")
 ![کپسول‌های معلق روی زمینه‌ی تیره](assets/photos/ink-capsules.jpg "کپسول‌ها · مرکب")
 ![پله‌های گرد و یک کره](assets/photos/stone-steps.jpg "پله‌ها · سنگ")
 ![حلقه‌ی ایستاده و کره](assets/photos/sand-ring.jpg "حلقه · شن")
-:::
-
-:::gallery{layout="even"}
 ![مکعب‌های گرد روی‌هم](assets/photos/paper-stack.jpg "مکعب‌ها · کاغذ")
 ![نمای نزدیک سنگریزه‌ها](assets/photos/umber-pebbles.jpg "سنگریزه‌ها · خاک‌سوخته")
 :::

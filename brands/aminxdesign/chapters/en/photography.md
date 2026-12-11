@@ -22,16 +22,13 @@ The eight images in this chapter are temporary renders Claude made in code (no 3
 
 Click any image to enlarge it.
 
-:::gallery{layout="mosaic"}
+:::gallery{layout="bento" captions="off"}
 ![A clay sphere on an umber plinth](assets/photos/clay-sphere.jpg "Clay sphere · Sand")
 ![A ring with rim light on Midnight](assets/photos/midnight-torus.jpg "Rim light · Midnight")
 ![A row of arches](assets/photos/dune-arches.jpg "Arches · Dune")
 ![Floating capsules on a dark backdrop](assets/photos/ink-capsules.jpg "Capsules · Ink")
 ![Rounded steps and a sphere](assets/photos/stone-steps.jpg "Steps · Stone")
 ![A standing ring and a sphere](assets/photos/sand-ring.jpg "Ring · Sand")
-:::
-
-:::gallery{layout="even"}
 ![Stacked rounded cubes](assets/photos/paper-stack.jpg "Cubes · Paper")
 ![Close-up of pebbles](assets/photos/umber-pebbles.jpg "Pebbles · Umber")
 :::

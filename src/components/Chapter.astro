@@ -6,6 +6,7 @@ import { chapterList, hexOf, logoFile, tx } from '../lib/brand';
 import { formatDate, t, type Lang } from '../lib/i18n';
 import { assetUrl, chapterUrl } from '../lib/paths';
 import type { Chapter as Ch } from '../lib/brand';
+import { ia, SVG } from '../lib/icons';
 
 interface Props { b: Brand; lang: Lang; id: string; ch: Ch; html: string }
 const { b, lang, id, ch, html } = Astro.props;
@@ -20,7 +21,10 @@ const coverColors = (b.theme.cover.colors ?? []).map((c) => hexOf(b, c)).join(',
 const isCover = i === 0;
 const coverLogo = b.tokens.logos.find((l) => l.id === 'wordmark') ?? b.tokens.logos[0];
 const coverVariant = coverLogo.variants?.find((v) => v.color === 'paper' || v.color === 'white') ?? coverLogo.variants?.[0];
-const arrow = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+// فلش «بعدی» رو به انتهای خط و «قبلی» رو به ابتدای خط؛ میکروموشن در همان جهت
+const rtl = lang === 'fa';
+const arrowNext = ia(SVG.arrow, 'f', rtl ? 'flip' : '');
+const arrowPrev = ia(SVG.arrow, 'f', rtl ? '' : 'flip');
 ---
 <article class="chapter" data-chapter={id}>
   {isCover ? (
@@ -34,6 +38,8 @@ const arrow = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 
         <h1 class="cover-title"><span class="mask"><span>{lang === 'fa' ? 'گایدلاین' : 'Brand'}</span></span><span class="mask"><span>{lang === 'fa' ? 'برند' : 'Guidelines'}</span></span></h1>
       </div>
     </header>
+  ) : !ch.hero ? (
+    <h1 class="sr">{ch.title}</h1>
   ) : (
     <header class="hero">
       <canvas class="dither hero-media" data-dither={hero} data-seed={i + 3} data-animate aria-hidden="true"></canvas>
@@ -45,7 +51,7 @@ const arrow = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 
   {ch.fallbackFrom && <p class="untranslated"><span class="badge">{t(lang, 'untranslated')}</span> {t(lang, 'untranslatedNote')}</p>}
   <div class="ch-body" lang={ch.lang} dir={ch.lang === 'fa' ? 'rtl' : 'ltr'} set:html={html} />
   <nav class="pager" aria-label={t(lang, 'chapters')}>
-    {prev ? <a class="pg pg-prev" href={chapterUrl(b.brand.id, lang, prev.id)}><span class="pg-row"><span class="pg-n">{nf.format(i)}</span><span class="pg-t">{prev.title}</span></span><span class="pg-a" set:html={arrow} /></a> : <span class="pg pg-empty"></span>}
-    {next ? <a class="pg pg-next" href={chapterUrl(b.brand.id, lang, next.id)}><span class="pg-row"><span class="pg-n">{nf.format(i + 2)}</span><span class="pg-t">{next.title}</span></span><span class="pg-a" set:html={arrow} /></a> : <span class="pg pg-empty"></span>}
+    {prev ? <a class="pg pg-prev" href={chapterUrl(b.brand.id, lang, prev.id)}><span class="pg-row"><span class="pg-n">{nf.format(i)}</span><span class="pg-t">{prev.title}</span></span><span class="pg-a" set:html={arrowPrev} /></a> : <span class="pg pg-empty"></span>}
+    {next ? <a class="pg pg-next" href={chapterUrl(b.brand.id, lang, next.id)}><span class="pg-row"><span class="pg-n">{nf.format(i + 2)}</span><span class="pg-t">{next.title}</span></span><span class="pg-a" set:html={arrowNext} /></a> : <span class="pg pg-empty"></span>}
   </nav>
 </article>

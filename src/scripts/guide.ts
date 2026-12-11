@@ -26,7 +26,7 @@ async function copyText(s: string) {
 }
 function flash(btn: HTMLElement) {
   btn.classList.add('done');
-  const tgt = $('.tile-copy', btn) ?? (btn.matches('.chip, .btn') && !btn.querySelector('svg') ? btn : null);
+  const tgt = $('.tile-copy, .ess-tip', btn) ?? (btn.matches('.chip, .btn') && !btn.querySelector('svg') ? btn : null);
   const prev = tgt?.textContent;
   if (tgt && btn.dataset.done) tgt.textContent = btn.dataset.done;
   setTimeout(() => { btn.classList.remove('done'); if (tgt && prev != null) tgt.textContent = prev; }, 1400);
@@ -63,15 +63,24 @@ $$('[data-tabs]').forEach((box) => {
   }));
 });
 
-// ───────── Type tester ─────────
+// ───────── اسلایدر-فیلد (Joisti): پر شدن نوار و عدد کنارش ─────────
+function sfSync(inp: HTMLInputElement) {
+  const p = (+inp.value - +inp.min) / ((+inp.max - +inp.min) || 1);
+  inp.parentElement!.style.setProperty('--pf', p.toFixed(4));
+  const out = inp.parentElement!.querySelector('output'); if (out) out.textContent = LANG === 'fa' ? Number(inp.value).toLocaleString('fa-IR', { useGrouping: false }) : inp.value;
+}
+$$<HTMLInputElement>('.sfield input[type=range]').forEach((i) => { i.addEventListener('input', () => sfSync(i)); sfSync(i); });
+
+// ───────── «امتحان کن» ─────────
 $$('[data-tester]').forEach((t) => {
-  const size = $<HTMLInputElement>('[data-size]', t)!; const sOut = $('[data-size-out]', t)!;
-  const wgt = $<HTMLInputElement>('[data-weight]', t)!; const wOut = $('[data-weight-out]', t)!;
+  const size = $<HTMLInputElement>('[data-sf="size"]', t)!; const wgt = $<HTMLInputElement>('[data-sf="weight"]', t)!;
+  const wn = $('[data-wname]', t); const names: Record<string, string> = JSON.parse(t.dataset.wnames ?? '{}');
   const text = $('[data-tester-text]', t)!;
   let edited = false; text.addEventListener('input', () => (edited = true));
   const set = () => {
-    t.style.setProperty('--tsize', size.value + 'px'); sOut.textContent = size.value;
-    t.style.setProperty('--tw', wgt.value); wOut.textContent = wgt.value;
+    t.style.setProperty('--tsize', size.value + 'px'); t.style.setProperty('--tw', wgt.value);
+    if (wn) wn.textContent = names[String(Math.round(+wgt.value / 100) * 100)] ?? '';
+    sfSync(size); sfSync(wgt);
   };
   size.addEventListener('input', set); wgt.addEventListener('input', set); set();
   $$<HTMLButtonElement>('[data-tfont]', t).forEach((b) => b.addEventListener('click', () => {
@@ -87,22 +96,41 @@ $$('[data-tester]').forEach((t) => {
   }));
 });
 
-// ───────── easing ─────────
-$$('[data-easing]').forEach((e) => {
-  const play = () => { e.classList.remove('playing'); void e.offsetWidth; e.classList.add('playing'); };
-  $('[data-play]', e)?.addEventListener('click', play);
-  if (!reduced) new IntersectionObserver((es, ob) => { if (es[0].isIntersecting) { play(); ob.disconnect(); } }, { threshold: .5 }).observe(e);
+// ───────── برچسب کنار نشانگر موس (Joisti: «Get it on Google Fonts») ─────────
+const cue = document.createElement('div'); cue.className = 'cursor-cue'; cue.setAttribute('aria-hidden', 'true'); document.body.append(cue);
+let cueOn: HTMLElement | null = null;
+document.addEventListener('pointermove', (e) => {
+  if (e.pointerType !== 'mouse') return;
+  const el = (e.target as Element).closest<HTMLElement>('[data-cursor]');
+  if (el !== cueOn) { cueOn = el; cue.classList.toggle('on', !!el); if (el) cue.innerHTML = `<span>${el.dataset.cursor}</span><span class="ia ia-ne"><svg viewBox="0 0 24 24"><path d="M7 17 17 7M8.5 7H17v8.5"/></svg></span>`; }
+  if (el) cue.style.transform = `translate(${e.clientX + 14}px, ${e.clientY + 16}px)`;
+}, { passive: true });
+document.addEventListener('pointerleave', () => { cueOn = null; cue.classList.remove('on'); });
+
+// ───────── دموهای حرکت: لوپ CSS فقط وقتی دیده می‌شوند اجرا می‌شود ─────────
+$$('[data-md]').forEach((m) => {
+  if (reduced) return;
+  new IntersectionObserver((es) => m.classList.toggle('run', es[0].isIntersecting), { threshold: .15 }).observe(m);
 });
 
-// ───────── دموهای حرکت ─────────
-$$('[data-demo]').forEach((d) => {
-  const play = () => {
-    if (d.classList.contains('demo-toggle')) { d.classList.toggle('on'); return; }
-    d.classList.remove('play'); void d.offsetWidth; d.classList.add('play');
+// ───────── منابع: فهرست/شبکه و باز کردن پوشه (?f=) ─────────
+$$('[data-rs]').forEach((r) => {
+  const panels = $$<HTMLElement>('[data-rs-panel]', r); const crumb = $('[data-rs-crumb]', r)!;
+  const setView = (v: string) => { r.dataset.view = v; $$('[data-rs-view]', r).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.rsView === v))); try { localStorage.setItem('rs-view', v); } catch {} };
+  $$<HTMLButtonElement>('[data-rs-view]', r).forEach((b) => b.addEventListener('click', () => setView(b.dataset.rsView!)));
+  try { const v = localStorage.getItem('rs-view'); if (v) setView(v); } catch {}
+  const open = (f: string, push = true) => {
+    const p = panels.find((x) => x.dataset.rsPanel === f) ?? panels[0];
+    panels.forEach((x) => (x.hidden = x !== p));
+    const name = p.dataset.rsTitle; crumb.hidden = !name; $('b', crumb)!.textContent = name ?? '';
+    if (name) r.dataset.folder = p.dataset.rsPanel; else delete r.dataset.folder;
+    if (push) { const u = new URL(location.href); if (name) u.searchParams.set('f', p.dataset.rsPanel!); else u.searchParams.delete('f'); history.replaceState(null, '', u); }
+    p.classList.remove('in'); void p.offsetWidth; p.classList.add('stagger', 'in');
   };
-  d.addEventListener('click', play);
-  d.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); play(); } });
-  if (!reduced) new IntersectionObserver((es, ob) => { if (es[0].isIntersecting) { setTimeout(play, 250); ob.disconnect(); } }, { threshold: .6 }).observe(d);
+  $$<HTMLElement>('.rs-list', r).forEach((ul) => Array.from(ul.children).forEach((li, i) => (li as HTMLElement).style.setProperty('--i', String(Math.min(i, 12)))));
+  r.addEventListener('click', (e) => { const b = (e.target as Element).closest<HTMLElement>('[data-rs-open]'); if (b) { open(b.dataset.rsOpen!); r.scrollIntoView({ block: 'start' }); } });
+  $('[data-rs-root]', r)?.addEventListener('click', () => open(''));
+  const f = new URL(location.href).searchParams.get('f'); if (f) open(f, false);
 });
 
 // ───────── گرید چیدمان ─────────
@@ -122,9 +150,14 @@ function closeDrawers() {
 }
 essBtn?.addEventListener('click', () => {
   const open = !ess!.classList.contains('open'); closeDrawers();
-  if (open) { ess!.classList.add('open'); ess!.inert = false; scrim!.hidden = false; essBtn.setAttribute('aria-expanded', 'true'); $<HTMLElement>('[data-ess-close]')?.focus(); }
+  if (open) { ess!.classList.add('open'); ess!.inert = false; essBtn.setAttribute('aria-expanded', 'true'); $<HTMLElement>('button, a', ess!)?.focus({ preventScroll: true }); }
 });
-$('[data-ess-close]')?.addEventListener('click', () => { closeDrawers(); essBtn?.focus(); });
+// پنل ضروری‌ها مثل Joisti اسکریم ندارد؛ با کلیک بیرون یا Esc بسته می‌شود
+document.addEventListener('pointerdown', (e) => {
+  if (!ess?.classList.contains('open')) return;
+  const tg = e.target as Element;
+  if (!tg.closest('#essentials, [data-ess-open]')) { ess.classList.remove('open'); ess.inert = true; essBtn?.setAttribute('aria-expanded', 'false'); }
+});
 sideOpen?.addEventListener('click', () => {
   if (!mobile() && root.classList.contains('side-hidden')) { setSideHidden(false); return; }
   const open = !side!.classList.contains('open'); closeDrawers();
@@ -353,9 +386,11 @@ $$('[data-maker]').forEach((m) => {
     renderDither(img, { colors, seed, scale: 1.3, swirl: +swirl.value / 100, t: seed * 3.1, contrast: 2.0, light: 0.2, rtl: false, gamma: 1, lum: lumFor(w, h) });
     c.putImageData(img, 0, 0);
   }
-  const draw = () => { render(cv, +dens.value); $$('[data-out]', m).forEach((o) => { const inp = o.previousElementSibling as HTMLInputElement; o.textContent = inp.value; }); cv.style.aspectRatio = aspect; };
+  const draw = () => { render(cv, +dens.value); cv.style.aspectRatio = aspect; };
+  const nm = $('[data-mk-name]', m);
+  $('[data-mk-expand]', m)?.addEventListener('click', () => { const st = $('.mk-stage', m)!; if (document.fullscreenElement) document.exitFullscreen(); else st.requestFullscreen?.(); });
   swirl.addEventListener('input', draw); dens.addEventListener('input', draw);
-  $$<HTMLButtonElement>('[data-mk-pair]', m).forEach((b) => b.addEventListener('click', () => { $$('[data-mk-pair]', m).forEach((x) => x.setAttribute('aria-pressed', String(x === b))); colors = b.dataset.mkPair!.split(',').map(hexRgb); draw(); }));
+  $$<HTMLButtonElement>('[data-mk-pair]', m).forEach((b) => b.addEventListener('click', () => { $$('[data-mk-pair]', m).forEach((x) => x.setAttribute('aria-pressed', String(x === b))); colors = b.dataset.mkPair!.split(',').map(hexRgb); if (nm) nm.textContent = b.dataset.name ?? ''; draw(); }));
   $$<HTMLButtonElement>('[data-mk-aspect]', m).forEach((b) => b.addEventListener('click', () => { $$('[data-mk-aspect]', m).forEach((x) => x.setAttribute('aria-pressed', String(x === b))); aspect = b.dataset.mkAspect!; draw(); }));
   $('[data-mk-shuffle]', m)?.addEventListener('click', () => { seed = Math.floor(Math.random() * 9999); draw(); });
   src.addEventListener('change', () => { if (src.value === 'file') file.click(); else draw(); });

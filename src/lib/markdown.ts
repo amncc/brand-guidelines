@@ -132,7 +132,8 @@ export function renderChapter(b: Brand, lang: Lang, body: string): Rendered {
     const nodes: any[] = [];
     if (lead.length) {
       const lt = lead.filter((c) => !isMedia(c)); const lm = lead.filter(isMedia);
-      nodes.push(el('sec sec-lead', [
+      if (!lt.length) nodes.push(el('sec sec-bare', lm, 'section'));
+      else nodes.push(el('sec sec-lead', [
         { type: 'html', value: `<p class="sec-label">${t(lang, 'overview')}</p>` },
         el('lead-text', lt), ...(lm.length ? [el('sec-media', lm)] : []),
       ], 'section'));

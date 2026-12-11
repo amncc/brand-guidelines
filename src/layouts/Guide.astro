@@ -3,7 +3,8 @@ import '../lib/fonts';
 import '../styles/engine.css';
 import '../styles/blocks.css';
 import type { Brand } from '../lib/brand';
-import { chapterList, logoFile, themeHex, tx } from '../lib/brand';
+import { chapterList, fontSource, logoFile, themeHex, tx } from '../lib/brand';
+import { iaDl, iaNe, SVG } from '../lib/icons';
 import { dirOf, formatDate, t, type Lang } from '../lib/i18n';
 import { themeVars } from '../lib/theme';
 import { assetUrl, chapterUrl, url } from '../lib/paths';
@@ -85,7 +86,7 @@ const icon = {
       ))}
     </nav>
     <div class="side-foot">
-      <a class="btn btn-kit" href={url(`${id}/brand-kit.zip`)} download><Fragment set:html={icon.dl} />{t(lang, 'brandKit')}</a>
+      <a class="btn btn-kit" href={url(`${id}/brand-kit.zip`)} download><Fragment set:html={iaDl()} />{t(lang, 'brandKit')}</a>
       <p class="side-links"><a href={chapterUrl(id, other, chapter)} hreflang={other} lang={other} data-lang-switch>{t(lang, 'switchLang')}</a><span aria-hidden="true">·</span><a href={url(`${id}/${mdFile}`)}>{t(lang, 'forAI')} <span dir="ltr">{mdFile}</span></a></p>
       <p class="side-date">{t(lang, 'updated')} {formatDate(lang, String(b.brand.updated))}</p>
     </div>
@@ -98,21 +99,20 @@ const icon = {
 
   <button type="button" class="ess-tab" data-ess-open aria-controls="essentials" aria-expanded="false"><span>{t(lang, 'essentials')}</span></button>
   <aside class="ess" id="essentials" aria-label={t(lang, 'essentials')} inert>
-    <div class="ess-head"><h2>{t(lang, 'essentials')}</h2><button type="button" class="ibtn" data-ess-close aria-label={t(lang, 'close')} set:html={icon.close} /></div>
     <section class="ess-sec"><h3>{t(lang, 'logos')}</h3>
-      <ul class="ess-logos">{essLogos.map((g) => { const v = g.variants?.[0]; const f = assetUrl(id, logoFile(g, v?.color)); const bg = v ? b.tokens.colors.find((c) => c.id === v.on)?.hex : undefined; return (
-        <li style={bg ? `--lbg:${bg}` : ''}><img src={f} alt={tx(g.name, lang)} />
-          <span class="ess-actions"><button type="button" class="chip" data-copy-svg={f} data-done={t(lang, 'copied')}>SVG</button><a class="chip" href={f} download aria-label={`${t(lang, 'download')} ${tx(g.name, lang)}`} set:html={icon.dl} /></span></li>
-      ); })}</ul></section>
+      <div class="ess-logos">{essLogos.map((g) => { const v = g.variants?.find((x) => x.color === 'sand') ?? g.variants?.[0]; const f = assetUrl(id, logoFile(g, v?.color)); return (
+        <div class="ess-logo"><img src={f} alt={tx(g.name, lang)} />
+          <span class="ess-actions"><button type="button" class="ess-act" data-copy-svg={f} data-done={t(lang, 'copied')} aria-label={`${t(lang, 'copy')} SVG — ${tx(g.name, lang)}`} set:html={SVG.copy} /><a class="ess-act" href={f} download aria-label={`${t(lang, 'download')} ${tx(g.name, lang)}`} set:html={iaDl()} /></span></div>
+      ); })}</div></section>
     <section class="ess-sec"><h3>{t(lang, 'colors')}</h3>
-      <ul class="ess-colors">{b.tokens.colors.map((c) => (
-        <li><button type="button" class="ess-color" data-copy={c.hex.toUpperCase()} data-done={t(lang, 'copied')} style={`--sw:${c.hex}`} aria-label={`${t(lang, 'copy')} ${tx(c.name, lang)} ${c.hex}`}><i></i><span>{tx(c.name, lang)}</span><code dir="ltr">{c.hex.toUpperCase()}</code></button></li>
-      ))}</ul></section>
+      <div class="ess-colors">{b.tokens.colors.map((c) => (
+        <button type="button" class="ess-color" data-copy={c.hex.toUpperCase()} data-done={t(lang, 'copied')} style={`--sw:${c.hex}`} aria-label={`${t(lang, 'copy')} ${tx(c.name, lang)} ${c.hex.toUpperCase()}`}><span class="ess-tip"><b>{tx(c.name, lang)}</b> <code dir="ltr">{c.hex.toUpperCase()}</code></span></button>
+      ))}</div></section>
     <section class="ess-sec"><h3>{t(lang, 'fonts')}</h3>
-      <ul class="ess-fonts">{b.tokens.fonts.map((f) => (
-        <li><button type="button" class="ess-font" data-copy={f.family} data-done={t(lang, 'copied')}><span class="ess-aa" style={`font-family:'${f.cssFamily}'`}>{f.script === 'arabic' ? 'آب' : 'Aa'}</span><span dir="ltr">{f.family}</span>{f.brandFont && <small dir="ltr">↔ {f.brandFont.family}</small>}</button></li>
-      ))}</ul></section>
-    <a class="btn btn-kit" href={url(`${id}/brand-kit.zip`)} download><Fragment set:html={icon.dl} />{t(lang, 'brandKit')}</a>
+      <ul class="ess-fonts">{b.tokens.fonts.map((f) => { const src = fontSource(f); return (
+        <li><button type="button" class="ess-font" data-copy={f.family} data-done={t(lang, 'copied')} dir="ltr" aria-label={`${t(lang, 'copy')} ${f.family}`}>{f.family}</button>{src.url && <a class="ess-src" href={src.url} target="_blank" rel="noopener" dir="ltr">{src.name} <Fragment set:html={iaNe()} /></a>}</li>
+      ); })}</ul></section>
+    <a class="btn btn-kit" href={url(`${id}/brand-kit.zip`)} download><Fragment set:html={iaDl()} />{t(lang, 'brandKit')}</a>
   </aside>
 
   <div class="search" data-search hidden role="dialog" aria-modal="true" aria-label={t(lang, 'search')}>

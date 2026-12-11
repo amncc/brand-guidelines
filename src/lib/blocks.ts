@@ -3,9 +3,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Brand, Color } from './brand';
-import { BRANDS_DIR, color, contrast, font, fontStack, hexToRgb, linearRgb, logoFile, rgbToCmykApprox, themeHex, tx } from './brand';
-import { esc, num, t, type Lang } from './i18n';
+import { BRANDS_DIR, color, contrast, font, fontSource, fontStack, hexToRgb, linearRgb, logoFile, rgbToCmykApprox, themeHex, tx } from './brand';
+import { esc, formatDate, num, t, type Lang } from './i18n';
+import { folderZip, kitFolders } from './kit';
+import { buildBrandMd } from './brandmd';
 import { assetUrl } from './paths';
+import { ia, iaDl, iaNe, SVG } from './icons';
 
 type Attrs = Record<string, string | undefined>;
 type Ctx = { b: Brand; l: Lang; a: Attrs };
@@ -24,6 +27,7 @@ const ICON = {
 };
 const copyBtn = (value: string, l: Lang, label?: string, cls = 'chip') =>
   `<button type="button" class="${cls}" data-copy="${esc(value)}" data-done="${esc(t(l, 'copied'))}">${label ?? esc(t(l, 'copy'))}</button>`;
+const CP = `<span class="cp" aria-hidden="true">${SVG.copy}${SVG.check}</span>`;
 const cname = (b: Brand, l: Lang, id: string) => tx(color(b, id).name, l);
 const glyph = (l: Lang) => (l === 'fa' ? 'آب' : 'Aa');
 
@@ -118,12 +122,12 @@ function contrastMatrix({ b, l, a }: Ctx) {
 const logoById = (b: Brand, id?: string) => (id ? b.tokens.logos.find((x) => x.id === id) : undefined) ?? b.tokens.logos[0];
 function logoCards({ b, l, a }: Ctx) {
   const ls = (list(a.logos) ?? [b.tokens.logos[0].id]).map((id) => logoById(b, id));
-  return `<div class="blk logo-cards" style="--n:${ls.length}">${ls.map((lg) => {
+  return `<div class="blk logo-cards${a.layout === 'bento' ? ' lc-bento' : ''}" style="--n:${ls.length}">${ls.map((lg) => {
     const vs = lg.variants?.length ? lg.variants : [{ color: '', on: '' }];
     const panels = vs.map((v, i) => {
       const f = assetUrl(b.brand.id, logoFile(lg, v.color || undefined));
       const bg = v.on ? color(b, v.on).hex : 'var(--surface)';
-      return `<div class="lc-panel" data-tab-panel="${i}" style="background:${bg}"${i ? ' hidden' : ''}><img src="${f}" alt="${esc(tx(lg.name, l))}${v.color ? ' — ' + esc(cname(b, l, v.color)) : ''}"><a class="chip lc-dl" href="${f}" download>${ICON.dl}SVG</a></div>`;
+      return `<div class="lc-panel" data-tab-panel="${i}" style="background:${bg}"${i ? ' hidden' : ''}><img src="${f}" alt="${esc(tx(lg.name, l))}${v.color ? ' — ' + esc(cname(b, l, v.color)) : ''}"><a class="chip lc-dl" href="${f}" download>${iaDl()}SVG</a></div>`;
     }).join('');
     const tabs = vs.length > 1 ? `<div class="seg lc-tabs" role="tablist" aria-label="${esc(t(l, 'variants'))}">${vs.map((v, i) => `<button type="button" role="tab" data-tab="${i}" aria-selected="${i === 0}">${esc(cname(b, l, v.color))}</button>`).join('')}</div>` : '';
     return `<figure class="logo-card" data-tabs>${tabs}${panels}<figcaption>${esc(tx(lg.name, l))} ${prop(l, lg.placeholder)}</figcaption></figure>`;
@@ -169,33 +173,49 @@ function rolesOf(b: Brand, l: Lang, id: string) {
   if (fr.mono === id) r.push(ROLE.mono[l]);
   return r.join('، ') || '—';
 }
+const WNAME: Record<number, { fa: string; en: string }> = {
+  100: { fa: 'نازک', en: 'Thin' }, 200: { fa: 'اکسترالایت', en: 'ExtraLight' }, 300: { fa: 'لایت', en: 'Light' }, 400: { fa: 'رگولار', en: 'Regular' },
+  500: { fa: 'مدیوم', en: 'Medium' }, 600: { fa: 'سمی‌بولد', en: 'SemiBold' }, 700: { fa: 'بولد', en: 'Bold' }, 800: { fa: 'اکسترابولد', en: 'ExtraBold' }, 900: { fa: 'بلک', en: 'Black' },
+};
+const wname = (l: Lang, w: number) => (WNAME[Math.round(w / 100) * 100] ?? WNAME[400])[l];
+const CLASSIF: Record<string, { fa: string; en: string }> = { sans: { fa: 'سنس', en: 'Sans' }, serif: { fa: 'سریف', en: 'Serif' }, mono: { fa: 'مونو', en: 'Monospace' } };
+// کارت فونت مثل Joisti: نام و حروف، و ستون وزن‌ها که با هاور باز می‌شود؛ لینک منبع کنار نشانگر موس
 function typeSpecimen({ b, l, a }: Ctx) {
   const ids = list(a.fonts) ?? b.tokens.fonts.map((f) => f.id);
   return `<div class="blk specimens">${ids.map((id) => {
     const f = font(b, id); const s = SPEC[f.script];
     const lang = f.script === 'arabic' ? 'fa' : 'en'; const dir = lang === 'fa' ? 'rtl' : 'ltr';
     const [w0, w1] = [f.weights[0], f.weights[f.weights.length - 1]];
-    const ws = [...new Set([Math.max(w0, 300), 400, Math.min(w1, 700)])].filter((w) => w >= w0 && w <= w1);
-    const stack = esc(fontStack(b, id));
+    const ws = [...new Set([Math.max(w0, 300), 400, Math.min(w1, 500)])].filter((w) => w >= w0 && w <= w1);
+    const stack = esc(fontStack(b, id)); const src = fontSource(f);
+    const cls = /serif|markazi|newsreader|calluna/i.test(f.family + (f.fallback ?? '')) && !/sans/i.test(f.fallback ?? '') ? 'serif' : 'sans';
+    const cue = l === 'fa' ? `دریافت از ${src.name}` : `Get it on ${src.name}`;
     return `<article class="specimen">
       <div class="sp-main">
-        <p class="sp-role">${esc(rolesOf(b, l, id))}</p>
-        <h4 class="sp-name" style="font-family:${stack}" dir="ltr">${esc(f.family)}</h4>
-        <div class="sp-glyphs" lang="${lang}" dir="${dir}" style="font-family:${stack}"><p>${s.chars}</p>${'lower' in s ? `<p>${(s as any).lower}</p>` : ''}<p>${s.digits}</p><p>${s.punct}</p></div>
-        <dl class="sp-meta"><div><dt>${t(l, 'license')}</dt><dd>${ltr(f.license.name)}</dd></div><div><dt>${t(l, 'weights')}</dt><dd>${num(l, `${w0}–${w1}`)}</dd></div>
-          ${f.brandFont ? `<div class="sp-brandfont"><dt>${l === 'fa' ? 'فونت اصلی برند' : 'Brand typeface'}</dt><dd dir="ltr">${esc(f.brandFont.family)}</dd></div>` : ''}</dl>
+        ${src.url ? `<a class="sp-link" href="${esc(src.url)}" target="_blank" rel="noopener" data-cursor="${esc(cue)}" aria-label="${esc(cue)} — ${esc(f.family)}"></a>` : ''}
+        <div class="sp-head"><p class="sp-role">${esc(rolesOf(b, l, id))}</p><h4 class="sp-name" style="font-family:${stack}" dir="ltr">${esc(f.family)}</h4></div>
+        <div class="sp-glyphs" lang="${lang}" dir="${dir}" style="font-family:${stack}"><p>${s.chars}</p>${'lower' in s ? `<p>${(s as any).lower}</p>` : ''}<p>${s.digits}</p></div>
+        <dl class="sp-meta"><div><dt>${l === 'fa' ? 'طبقه‌بندی' : 'Classification'}</dt><dd>${CLASSIF[cls][l]}</dd></div><div><dt>${t(l, 'license')}</dt><dd>${ltr(f.license.name)}</dd></div>
+          ${f.brandFont ? `<div class="sp-brandfont"><dt>${l === 'fa' ? 'فونت اصلی برند' : 'Brand typeface'}</dt><dd dir="ltr">${esc(f.brandFont.family)}</dd></div>` : ''}
+          ${src.url ? `<div class="sp-src"><dt>${l === 'fa' ? 'منبع' : 'Source'}</dt><dd dir="ltr">${esc(src.name)} ${iaNe()}</dd></div>` : ''}</dl>
       </div>
-      <div class="sp-weights" lang="${lang}" style="font-family:${stack}">${ws.map((w) => `<div class="sp-w"><span class="sp-wl">${num(l, w)}</span><span class="sp-big" style="font-weight:${w}">${s.big}</span></div>`).join('')}</div></article>`;
+      <div class="sp-weights" lang="${lang}" style="font-family:${stack};--n:${ws.length}">${ws.map((w) => `<div class="sp-w${w === 400 ? ' is-reg' : ''}" tabindex="0"><span class="sp-big" style="font-weight:${w}">${s.big}</span><span class="sp-wl">${wname(l, w)} <i dir="ltr">${num(l, w)}</i></span></div>`).join('')}</div></article>`;
   }).join('')}</div>`;
 }
+// «امتحان کن» مثل Joisti: نوار کنترل با سوییچ فونت و دو اسلایدر-فیلد (اندازه، وزن)، متن قابل‌تایپ
+const sfield = (label: string, key: string, min: number, max: number, val: number, step = 1, extra = '') =>
+  `<label class="sfield"><input type="range" min="${min}" max="${max}" step="${step}" value="${val}" data-sf="${key}" aria-label="${esc(label)}"><span class="sf-fill" aria-hidden="true"></span><span class="sf-l">${esc(label)}</span><span class="sf-v">${extra}<output dir="ltr" data-sf-out="${key}">${val}</output></span></label>`;
 function typeTester({ b, l, a }: Ctx) {
   const fonts = b.tokens.fonts;
   const first = fonts.find((f) => f.id === (a.font ?? b.theme.fontRoles.display[l])) ?? fonts[0];
   const sample = { arabic: a.fa ?? 'هر رندر، یک داستان؛ هر قاب، یک تصمیم.', latin: a.en ?? 'Every render tells a story; every frame is a decision.' };
-  return `<div class="blk tester" data-tester>
-    <div class="tester-bar"><div class="seg" role="group">${fonts.map((f) => `<button type="button" data-tfont="${esc(fontStack(b, f.id))}" data-tscript="${f.script}" data-tsample="${esc(sample[f.script])}" data-tw="${f.weights[0]},${f.weights[f.weights.length - 1]}" aria-pressed="${f === first}">${esc(f.family)}</button>`).join('')}</div>
-      <label class="tester-range"><span>${t(l, 'size')}</span><input type="range" min="16" max="160" value="${a.size ?? 88}" data-size><output dir="ltr" data-size-out></output></label>
-      <label class="tester-range"><span>${l === 'fa' ? 'وزن' : 'Weight'}</span><input type="range" min="${first.weights[0]}" max="${first.weights[first.weights.length - 1]}" value="400" step="10" data-weight><output dir="ltr" data-weight-out></output></label></div>
+  const names = Object.fromEntries([100, 200, 300, 400, 500, 600, 700, 800, 900].map((w) => [w, wname(l, w)]));
+  return `<div class="blk tester" data-tester data-wnames="${esc(JSON.stringify(names))}">
+    <div class="tester-bar">
+      <div class="seg tseg" role="group">${fonts.map((f) => `<button type="button" data-tfont="${esc(fontStack(b, f.id))}" data-tscript="${f.script}" data-tsample="${esc(sample[f.script])}" data-tw="${f.weights[0]},${f.weights[f.weights.length - 1]}" aria-pressed="${f === first}" dir="ltr">${esc(f.family)}</button>`).join('')}</div>
+      ${sfield(t(l, 'size'), 'size', 16, 200, +(a.size ?? 96))}
+      ${sfield(l === 'fa' ? 'وزن' : 'Weight', 'weight', first.weights[0], first.weights[first.weights.length - 1], 400, 10, `<span class="sf-wn" data-wname>${wname(l, 400)}</span>`)}
+    </div>
     <div class="tester-text" contenteditable="true" spellcheck="false" lang="${first.script === 'arabic' ? 'fa' : 'en'}" dir="${first.script === 'arabic' ? 'rtl' : 'ltr'}" style="font-family:${esc(fontStack(b, first.id))}" data-tester-text aria-label="${esc(t(l, 'typeAnything'))}">${esc(sample[first.script])}</div></div>`;
 }
 const SCALE_NAME: Record<string, { fa: string; en: string }> = { display: { fa: 'نمایشی', en: 'Display' }, h1: { fa: 'تیتر', en: 'Heading' }, h2: { fa: 'زیرتیتر', en: 'Subheading' }, body: { fa: 'متن', en: 'Body' }, caption: { fa: 'کپشن', en: 'Caption' } };
@@ -223,30 +243,48 @@ function easing({ b, l, a }: Ctx) {
   const durs = Object.entries(e.durations);
   const ae = `Out: speed 0, influence ${Math.round(x1 * 100)}% · In: speed 0, influence ${Math.round((1 - x2) * 100)}%`;
   const blender = `Bezier · Auto Clamped off · handles (${x1}, ${y1}) / (${x2}, ${y2})`;
-  const grid = Array.from({ length: 9 }, (_, i) => `<path d="M${(i + 1) / 10} 0V1M0 ${(i + 1) / 10}H1"/>`).join('');
-  return `<div class="blk easing" style="--ease:${css};--dur:${e.durations.slow ?? 600}ms" data-easing>
-    <div class="ease-stage" dir="ltr"><svg viewBox="-0.08 -0.08 1.16 1.16" class="ease-curve" aria-hidden="true"><g class="ease-grid">${grid}</g><rect width="1" height="1" class="ease-box"/>
-      <line x1="0" y1="1" x2="${x1}" y2="${1 - y1}" class="ease-handle"/><line x1="1" y1="0" x2="${x2}" y2="${1 - y2}" class="ease-handle"/>
-      <path d="M0 1 C${x1} ${1 - y1} ${x2} ${1 - y2} 1 0" class="ease-path"/><circle cx="${x1}" cy="${1 - y1}" r=".018" class="ease-pt"/><circle cx="${x2}" cy="${1 - y2}" r=".018" class="ease-pt"/></svg>
-      <div class="ease-rail"><i></i></div></div>
-    <div class="ease-side"><h4>${esc(tx(e.name, l))} ${ph(l, e.placeholder)}</h4>
+  const grid = Array.from({ length: 7 }, (_, i) => `<path d="M${(i + 1) / 8} 0V1M0 ${(i + 1) / 8}H1"/>`).join('');
+  const fa = l === 'fa';
+  const DN: Record<string, { fa: string; en: string }> = { fast: { fa: 'سریع', en: 'Fast' }, base: { fa: 'پایه', en: 'Base' }, slow: { fa: 'آرام', en: 'Slow' } };
+  return `<div class="blk easing" style="--ease:${css}">
+    <div class="ease-stage" dir="ltr" aria-hidden="true"><div class="ease-plot">
+      <svg viewBox="0 0 1 1" preserveAspectRatio="none" class="ease-curve"><g class="ease-grid">${grid}</g>
+        <path d="M0 1L1 0" class="ease-lin"/><line x1="0" y1="1" x2="${x1}" y2="${1 - y1}" class="ease-handle"/><line x1="1" y1="0" x2="${x2}" y2="${1 - y2}" class="ease-handle"/>
+        <path d="M0 1 C${x1} ${1 - y1} ${x2} ${1 - y2} 1 0" class="ease-path"/></svg>
+      <i class="ease-h h1" style="left:${x1 * 100}%;top:${(1 - y1) * 100}%"></i><i class="ease-h h2" style="left:${x2 * 100}%;top:${(1 - y2) * 100}%"></i>
+      <span class="ease-x"><span class="ease-y"><i class="ease-dot"></i></span></span>
+      <span class="ease-ax ax-x">${fa ? "زمان" : "time"}</span><span class="ease-ax ax-y">${fa ? "پیشرفت" : "progress"}</span></div></div>
+    <div class="ease-side">
+      <p class="ease-kicker">${l === 'fa' ? 'منحنی امضا' : 'Signature curve'}</p>
+      <h4>${esc(tx(e.name, l))} ${ph(l, e.placeholder)}</h4>
       <p class="ease-css"><code dir="ltr">${esc(css)}</code></p>
-      <p class="ease-durs">${durs.map(([k, ms]) => `<span><b dir="ltr">${esc(k)}</b> ${num(l, ms)}ms</span>`).join('')}</p>
-      <p class="blk-note">${l === 'fa' ? 'محو شدن‌ها حدود نصف زمان حرکتی است که همراهش می‌آیند.' : 'Fades take about half as long as the move they go with.'}</p>
-      <div class="ease-copy"><span>${l === 'fa' ? 'کپی برای' : 'Copy for'}</span>${copyBtn(css, l, 'CSS')}${copyBtn(ae, l, 'After Effects')}${copyBtn(blender, l, 'Blender')}<button type="button" class="chip" data-play>${ICON.play}${t(l, 'play')}</button></div></div></div>`;
+      <p class="ease-durs">${durs.map(([k, ms]) => `<span><b>${esc(DN[k]?.[l] ?? k)}</b> <bdi dir="ltr">${num(l, ms)}ms</bdi></span>`).join('<i>·</i>')}</p>
+      <p class="blk-note">${l === 'fa' ? 'شروعی کوتاه و توقفی بلند و نرم، مثل جسمی سنگین که روی میز سر می‌خورد و آرام می‌ایستد. محو شدن‌ها حدود نصف زمان حرکتی است که همراهش می‌آیند.' : 'A short start and a long, soft landing, like a heavy object sliding to rest on a table. Fades take about half as long as the move they go with.'}</p>
+      <div class="ease-copy"><span>${l === 'fa' ? 'کپی برای' : 'Copy for'}</span>${copyBtn(css, l, `${CP}CSS`)}${copyBtn(ae, l, `${CP}After Effects`)}${copyBtn(blender, l, `${CP}Blender`)}</div></div></div>`;
 }
+
+// دموهای حرکت: لوپ بی‌درز با CSS؛ نشانگر موس هم با کی‌فریم حرکت می‌کند و در RTL قرینه می‌شود.
+const CURSOR = '<span class="md-cur" aria-hidden="true"><svg viewBox="0 0 20 22"><path d="M2 1.5v16.2l4.3-4.1 2.9 6.6 2.8-1.2-2.9-6.5h6.1z"/></svg><i></i></span>';
 function motionDemos({ b, l }: Ctx) {
   const wm = b.tokens.logos[0]; const v = wm.variants?.[0];
   const f = assetUrl(b.brand.id, logoFile(wm, v?.color));
-  const D = (k: string, inner: string, fa: string, en: string, fa2: string, en2: string) =>
-    `<figure class="md demo-${k}" data-demo tabindex="0" role="button" aria-label="${esc(t(l, 'replay'))}: ${esc(l === 'fa' ? fa : en)}"><div class="md-stage">${inner}</div><figcaption><b>${l === 'fa' ? fa : en}</b><span>${l === 'fa' ? fa2 : en2}</span></figcaption></figure>`;
-  return `<div class="blk motion-demos">
-    ${D('logo', `<div class="md-logo"><img src="${f}" alt=""></div>`, 'لوگو', 'Logo', 'از زیر خط بالا می‌آید.', 'Rises from under a line.')}
-    ${D('headline', `<div class="md-lines"><span><i>${l === 'fa' ? 'هر رندر' : 'Every render'}</i></span><span><i>${l === 'fa' ? 'یک داستان' : 'tells a story'}</i></span></div>`, 'تیتر', 'Headline', 'خط‌به‌خط بالا می‌آید.', 'Rises line by line.')}
-    ${D('button', `<span class="md-btn">${l === 'fa' ? 'ادامه' : 'Continue'}</span>`, 'دکمه', 'Button', 'فشردن، کوچک و برگشت.', 'Press, shrink, return.')}
-    ${D('toggle', `<span class="md-toggle"><i></i></span>`, 'سوییچ', 'Toggle', 'روشن و خاموش در جهت خواندن.', 'On and off, in reading direction.')}
-    ${D('carousel', `<div class="md-car"><i></i><i></i><i></i><i></i></div>`, 'اسلاید', 'Carousel', 'در RTL به سمت چپ جلو می‌رود.', 'Advances towards the end of the line.')}
-    ${D('drawer', `<div class="md-drawer"><i></i></div>`, 'کشو', 'Drawer', 'از لبه‌ی انتهای خط باز می‌شود.', 'Opens from the end edge.')}
+  const ph1 = (n: string) => assetUrl(b.brand.id, `assets/photos/${n}.jpg`);
+  const fa = l === 'fa';
+  const D = (k: string, inner: string, title: [string, string], desc: [string, string]) =>
+    `<figure class="md demo-${k}"><div class="md-stage" aria-hidden="true">${inner}</div><figcaption><b>${fa ? title[0] : title[1]}</b><span>${fa ? desc[0] : desc[1]}</span></figcaption></figure>`;
+  const arrowCell = `<span class="md-ar"><svg viewBox="0 0 24 24"><path d="M7 17 17 7M8.5 7H17v8.5"/></svg></span>`;
+  const cards = ['clay-sphere', 'midnight-torus', 'dune-arches', 'umber-pebbles'].map((n) => `<i style="background-image:url(${ph1(n)})"></i>`).join('');
+  const items = fa ? ['ویرایش', 'تکثیر', 'دانلود', 'حذف'] : ['Edit', 'Duplicate', 'Download', 'Delete'];
+  return `<div class="blk motion-demos" data-md>
+    ${D('logo', `<div class="md-logo"><img src="${f}" alt=""></div>`, ['لوگو', 'Logo'], ['از پشت یک خط بالا می‌آید، می‌ماند و بالا می‌رود.', 'Rises from behind a line, holds, then exits up.'])}
+    ${D('headline', `<div class="md-lines"><span><i>${fa ? 'هر رندر' : 'Every render'}</i></span><span><i>${fa ? 'یک داستان است' : 'tells a story'}</i></span></div>`, ['تیتر', 'Headline'], ['خط‌به‌خط، با ۸۰ میلی‌ثانیه فاصله.', 'Line by line, 80ms apart.'])}
+    ${D('button', `<span class="md-btn"><span class="md-bl">${fa ? 'شروع پروژه' : 'Start a project'}</span>${arrowCell}</span>${CURSOR}`, ['دکمه', 'Button'], ['هاور فلش را جلو می‌برد؛ فشار، کمی کوچک و برگشت.', 'Hover nudges the arrow; press shrinks and springs back.'])}
+    ${D('toggle', `<span class="md-toggle"><i></i></span>${CURSOR}`, ['سوییچ', 'Toggle'], ['دستگیره در جهت خواندن جابه‌جا می‌شود.', 'The knob travels in reading direction.'])}
+    ${D('carousel', `<div class="md-car"><div class="md-track">${cards}</div></div><span class="md-dots"><i></i><i></i><i></i></span><span class="md-next">${ia(SVG.arrow, 'f', fa ? 'flip' : '')}</span>${CURSOR}`, ['اسلاید', 'Carousel'], ['هر کلیک یک کارت جلو؛ در فارسی به سمت چپ.', 'Each click moves one card; in Persian it moves left.'])}
+    ${D('menu', `<div class="md-menu"><span class="md-mb">${fa ? 'گزینه‌ها' : 'Options'}<svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span><ul>${items.map((x) => `<li>${x}</li>`).join('')}</ul></div>${CURSOR}`, ['منو', 'Menu'], ['از دکمه باز می‌شود؛ گزینه‌ها پشت‌سرهم.', 'Unfolds from its button; items follow in turn.'])}
+    ${D('reveal', `<div class="md-rev"><img src="${ph1('stone-steps')}" alt=""><i></i></div>`, ['نمایش تصویر', 'Image reveal'], ['پرده از ابتدای خط کنار می‌رود و تصویر جا می‌افتد.', 'A wipe from the start of the line; the image settles.'])}
+    ${D('tooltip', `<span class="md-tipw"><span class="md-ib">${SVG.dl}</span><span class="md-tip">${fa ? 'دانلود SVG' : 'Download SVG'}</span></span>${CURSOR}`, ['راهنما', 'Tooltip'], ['با مکث نشانگر، کمی بالا می‌آید و ظاهر می‌شود.', 'Rises in when the pointer rests.'])}
+    ${D('modal', `<div class="md-page"><i></i><i></i><i></i><span class="md-open">${fa ? 'جزئیات' : 'Details'}</span></div><div class="md-scrim"></div><div class="md-modal"><span class="md-x">×</span><b>${fa ? 'پروژه‌ی جدید' : 'New project'}</b><i></i><i></i><span class="md-cta">${fa ? 'ارسال' : 'Send'}${arrowCell}</span></div>${CURSOR}`, ['پنجره', 'Modal'], ['از مرکز بزرگ می‌شود؛ پس‌زمینه تیره.', 'Scales up from centre over a dimmed page.'])}
   </div>`;
 }
 
@@ -349,18 +387,27 @@ function mockup({ b, l, a }: Ctx) {
 
 // ───────────────────────────── ابزار: سازنده‌ی پترن ─────────────────────────────
 function ditherMaker({ b, l }: Ctx) {
-  const ps = b.tokens.patterns;
+  const ps = b.tokens.patterns; const fa = l === 'fa';
+  const pname = (cs: Color[]) => cs.map((c) => tx(c.name, l)).join(fa ? ' و ' : ' / ');
+  const first = ps[0] ? pname(ps[0].colors.map((c) => color(b, c))) : '';
+  const sw = (cs: Color[]) => cs.length === 2
+    ? `linear-gradient(135deg, ${cs[0].hex} 50%, ${cs[1].hex} 50%)`
+    : `conic-gradient(from 225deg, ${cs.map((c, k) => `${c.hex} ${(k / cs.length) * 100}% ${((k + 1) / cs.length) * 100}%`).join(', ')})`;
+  const shape = (w: number, h: number) => `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="${12 - w / 2}" y="${12 - h / 2}" width="${w}" height="${h}" rx="1.5"/></svg>`;
+  const aspects: [string, string, string, string][] = [['1/1', shape(14, 14), 'مربع ۱:۱', 'Square 1:1'], ['4/5', shape(13, 16), 'پرتره ۴:۵', 'Portrait 4:5'], ['16/9', shape(18, 10), 'افقی ۱۶:۹', 'Landscape 16:9'], ['9/16', shape(10, 18), 'استوری ۹:۱۶', 'Story 9:16']];
   return `<div class="blk maker" data-maker>
-    <div class="mk-stage"><canvas class="mk-canvas" width="400" height="500" aria-label="${l === 'fa' ? 'پیش‌نمایش پترن' : 'Pattern preview'}"></canvas></div>
+    <div class="mk-stage"><canvas class="mk-canvas" width="400" height="500" aria-label="${fa ? 'پیش‌نمایش پترن' : 'Pattern preview'}"></canvas>
+      <button type="button" class="mk-expand ibtn" data-mk-expand aria-label="${fa ? 'تمام‌صفحه' : 'Full screen'}">${SVG.expand}</button></div>
     <div class="mk-ctl">
-      <p class="mk-label">${l === 'fa' ? 'پترن' : 'Pattern'}</p>
-      <label class="mk-row"><span>${t(l, 'picture')}</span><select data-mk-src><option value="flow">${l === 'fa' ? 'گرادیان برند' : 'Brand gradient'}</option><option value="file">${l === 'fa' ? 'تصویر خودت…' : 'Your picture…'}</option></select><input type="file" accept="image/*" hidden data-mk-file></label>
-      <label class="mk-row"><span>${t(l, 'swirl')}</span><input type="range" min="0" max="100" value="50" data-mk-swirl><output data-out></output></label>
-      <div class="mk-row mk-pairs"><span>${t(l, 'pair')}</span><div>${ps.map((p, i) => { const cs = p.colors.map((c) => color(b, c)); return `<button type="button" class="mk-pair" data-mk-pair="${cs.map((c) => c.hex).join(',')}" aria-pressed="${i === 0}" title="${esc(cs.map((c) => tx(c.name, l)).join(' / '))}" style="background:linear-gradient(135deg, ${cs.map((c, k) => `${c.hex} ${(k / cs.length) * 100}% ${((k + 1) / cs.length) * 100}%`).join(', ')})"></button>`; }).join('')}</div></div>
-      <label class="mk-row"><span>${t(l, 'density')}</span><input type="range" min="40" max="260" value="120" data-mk-density><output data-out></output></label>
-      <div class="seg mk-aspect" role="group">${[['1:1', '1/1'], ['4:5', '4/5'], ['16:9', '16/9'], ['9:16', '9/16']].map(([k, v], i) => `<button type="button" data-mk-aspect="${v}" aria-pressed="${i === 1}" dir="ltr">${k}</button>`).join('')}</div>
-      <button type="button" class="btn" data-mk-shuffle>↻ ${t(l, 'shuffle')}</button>
-      <button type="button" class="btn btn-solid" data-mk-download>${ICON.dl}${t(l, 'downloadPng')}</button>
+      <p class="mk-label">${fa ? 'پترن' : 'Pattern'}</p>
+      <label class="mk-field"><span>${t(l, 'picture')}</span><select data-mk-src><option value="flow">${fa ? 'گرادیان برند' : 'Brand gradient'}</option><option value="file">${fa ? 'تصویر خودت…' : 'Your picture…'}</option></select>${SVG.chevron}<input type="file" accept="image/*" hidden data-mk-file></label>
+      ${sfield(t(l, 'swirl'), 'swirl', 0, 100, 50).replace('data-sf="swirl"', 'data-sf="swirl" data-mk-swirl')}
+      <div class="mk-colors"><div class="mk-ch"><span>${fa ? 'رنگ' : 'Color'}</span><b data-mk-name>${esc(first)}</b></div>
+        <div class="mk-sws">${ps.map((p, i) => { const cs = p.colors.map((c) => color(b, c)); return `<button type="button" class="mk-pair" data-mk-pair="${cs.map((c) => c.hex).join(',')}" aria-pressed="${i === 0}" aria-label="${esc(pname(cs))}" data-name="${esc(pname(cs))}" style="--sw:${sw(cs)}"></button>`; }).join('')}</div></div>
+      ${sfield(fa ? 'تعداد مربع در عرض' : 'Squares across', 'density', 40, 260, 120).replace('data-sf="density"', 'data-sf="density" data-mk-density')}
+      <div class="mk-aspect" role="group" aria-label="${t(l, 'aspectRatio')}">${aspects.map(([v, ic, f, e], i) => `<button type="button" data-mk-aspect="${v}" aria-pressed="${i === 1}" aria-label="${fa ? f : e}" title="${fa ? f : e}">${ic}</button>`).join('')}</div>
+      <div class="mk-actions"><button type="button" class="mk-btn" data-mk-shuffle>${ia(SVG.shuffle, 'f')}${t(l, 'shuffle')}</button>
+      <button type="button" class="mk-btn mk-solid" data-mk-download>${ia(SVG.dl, 'd')}${t(l, 'downloadPng')}</button></div>
     </div></div>`;
 }
 
@@ -406,11 +453,70 @@ function renderPreset({ b, l }: Ctx) {
 function download({ b, l, a }: Ctx) {
   const local = a.href?.startsWith('assets/');
   const href = local ? assetUrl(b.brand.id, a.href!) : a.href?.startsWith('/') ? assetUrl(b.brand.id, a.href.slice(1)) : a.href ?? '#';
-  return `<a class="blk download" href="${esc(href)}"${local || a.file ? ' download' : ''}><span class="dl-t">${esc(a.label ?? t(l, 'download'))}</span><small dir="ltr">${esc(a.meta ?? '')}</small><b class="dl-i">${ICON.dl}</b></a>`;
+  return `<a class="blk download" href="${esc(href)}"${local || a.file ? ' download' : ''}><span class="dl-t">${esc(a.label ?? t(l, 'download'))}</span><small dir="ltr">${esc(a.meta ?? '')}</small><b class="dl-i">${iaDl()}</b></a>`;
+}
+
+// ───────────────────────────── منابع (فایل‌منیجر به سبک Joisti) ─────────────────────────────
+const kb = (l: Lang, n: number) => (n < 1024 ? `${num(l, n)} B` : n < 1024 * 1024 ? `${num(l, Math.max(1, Math.round(n / 1024)))} KB` : `${num(l, Math.round(n / 104857.6) / 10)} MB`);
+const FOLDER_SVG = '<svg class="rs-fsvg" viewBox="0 0 64 50" aria-hidden="true"><path class="rs-fb" d="M2 8a5 5 0 0 1 5-5h15.5a5 5 0 0 1 3.6 1.5L30 8.6h27a5 5 0 0 1 5 5V43a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5z"/><path class="rs-ff" d="M2 17a5 5 0 0 1 5-5h50a5 5 0 0 1 5 5v26a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5z"/></svg>';
+function resources({ b, l }: Ctx) {
+  const fa = l === 'fa'; const id = b.brand.id;
+  const date = formatDate(l, String(b.brand.updated));
+  const folders = kitFolders(b);
+  const iconSvg = (src: string) => fs.readFileSync(path.join(BRANDS_DIR, id, src), 'utf8').replace(/<\?xml[^>]*>/, '').replace('<svg ', '<svg aria-hidden="true" ');
+  const L = { name: fa ? 'نام' : 'Name', kind: fa ? 'نوع' : 'Kind', size: fa ? 'اندازه' : 'Size', added: fa ? 'به‌روزرسانی' : 'Updated', folder: fa ? 'پوشه' : 'Folder', files: (n: number) => (fa ? `${num(l, n)} فایل` : `${n} files`), dl: t(l, 'download'), open: fa ? 'باز کردن' : 'Open' };
+  const sym = b.tokens.logos.find((x) => x.id === 'symbol') ?? b.tokens.logos[0];
+  const symSrc = assetUrl(id, logoFile(sym, sym.variants?.find((v) => v.color === 'sand')?.color ?? sym.variants?.[0]?.color));
+  const inner: Record<string, string> = {
+    logos: `<img src="${symSrc}" alt="">`,
+    colors: `<span class="rs-dots">${b.tokens.colors.slice(0, 5).map((c) => `<i style="background:${c.hex}"></i>`).join('')}</span>`,
+    icons: `<span class="rs-ics">${(folders.find((f) => f.id === 'icons')?.files ?? []).filter((f) => /cube|sphere|light/.test(f.name)).slice(0, 3).map((f) => iconSvg(f.src!)).join('')}</span>`,
+    illustrations: (() => { const f = folders.find((x) => x.id === 'illustrations')?.files[0]; return f ? `<img class="rs-ill" src="${assetUrl(id, f.src!)}" alt="">` : ''; })(),
+    renders: `<span class="rs-ph">${(folders.find((f) => f.id === 'renders')?.files ?? []).slice(0, 3).map((f) => `<img src="${assetUrl(id, f.src!)}" alt="" loading="lazy">`).join('')}</span>`,
+  };
+  const act = (href: string, label: string, ext = false) => `<a class="rs-act" href="${esc(href)}"${ext ? ' target="_blank" rel="noopener"' : ' download'} aria-label="${esc(label)}">${ext ? iaNe() : iaDl()}</a>`;
+  const row = (o: { thumb: string; name: string; sub?: string; kind: string; size: string; action: string; open?: string; cls?: string; attrs?: string }) =>
+    `<li class="rs-row${o.cls ? ' ' + o.cls : ''}"${o.attrs ?? ''}><span class="rs-thumb">${o.thumb}</span><span class="rs-name">${o.open ? `<button type="button" class="rs-open" data-rs-open="${o.open}">${esc(o.name)}</button>` : `<span class="rs-n">${esc(o.name)}</span>`}${o.sub ? `<small>${o.sub}</small>` : ''}</span><span class="rs-kind">${o.kind}</span><span class="rs-size"><bdi dir="ltr">${o.size}</bdi></span><span class="rs-date">${date}</span>${o.action}</li>`;
+  const fileThumb = (ext: string) => `<span class="rs-file"><svg viewBox="0 0 24 28" aria-hidden="true"><path d="M5 2h10l6 6v16a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/><path d="M15 2v6h6"/></svg><b>${esc(ext)}</b></span>`;
+  // ریشه
+  const rootRows = folders.map((f) => {
+    const z = folderZip(b, f.id);
+    const sub = f.id === 'colors' ? (fa ? `${num(l, b.tokens.colors.length)} رنگ` : `${b.tokens.colors.length} colors`) : L.files(f.files.length);
+    return row({ thumb: `<span class="rs-folder">${FOLDER_SVG}<span class="rs-fin">${inner[f.id] ?? ''}</span></span>`, name: f.name[l], sub, kind: `${L.folder} · ${f.kind}`, size: kb(l, z.length), open: f.id, action: act(assetUrl(id, `kit/${f.id}.zip`), `${L.dl} ${f.name[l]} (ZIP)`) });
+  });
+  const fontRows = b.tokens.fonts.map((f) => {
+    const s = fontSource(f);
+    return row({ thumb: `<span class="rs-aa" style="font-family:${esc(fontStack(b, f.id))}">${f.script === 'arabic' ? 'آب' : 'Aa'}</span>`, name: f.family, sub: f.brandFont ? (fa ? `جایگزین وب ${esc(f.brandFont.family)}` : `Web stand-in for ${esc(f.brandFont.family)}`) : (fa ? 'فونت اصلی' : 'Primary typeface'), kind: `${fa ? 'فونت' : 'Font'} · ${esc(f.license.name)}`, size: '—', action: act(s.url, `${s.name}: ${f.family}`, true), attrs: ` data-cursor="${esc(fa ? `دریافت از ${s.name}` : `Get it on ${s.name}`)}"` });
+  });
+  const mdRows = (['fa', 'en'] as const).filter((x) => b.brand.languages.includes(x)).map((x) => {
+    const f = x === 'fa' ? 'brand.fa.md' : 'brand.md';
+    const size = new TextEncoder().encode(buildBrandMd(b, x, 'https://example.com/')).length;
+    return row({ thumb: fileThumb('MD'), name: f, sub: fa ? (x === 'fa' ? 'گاید برای هوش مصنوعی، فارسی' : 'گاید برای هوش مصنوعی، انگلیسی') : (x === 'fa' ? 'Brand file for AI, Persian' : 'Brand file for AI, English'), kind: 'Markdown', size: kb(l, size), action: act(assetUrl(id, f), `${L.dl} ${f}`) });
+  });
+  // زیرپوشه‌ها
+  const panels = folders.map((f) => {
+    const rows = f.id === 'colors'
+      ? b.tokens.colors.map((c) => row({ thumb: `<span class="rs-sw" style="background:${c.hex}"></span>`, name: tx(c.name, l), sub: `<code dir="ltr">${c.hex.toUpperCase()}</code>`, kind: 'HEX', size: '—', action: `<button type="button" class="rs-act" data-copy="${c.hex.toUpperCase()}" data-done="${esc(t(l, 'copied'))}" aria-label="${esc(t(l, 'copy'))} ${c.hex.toUpperCase()}"><span class="cp" aria-hidden="true">${SVG.copy}${SVG.check}</span></button>` })).join('')
+        + f.files.map((x) => row({ thumb: fileThumb(x.name.split('.').pop()!.toUpperCase()), name: x.name, kind: x.name.split('.').pop()!.toUpperCase(), size: kb(l, x.data.length), action: act(assetUrl(id, `kit/colors.zip`), `${L.dl} colors.zip`) })).join('')
+      : f.files.map((x) => {
+        const ext = x.name.split('.').pop()!.toUpperCase();
+        const th = f.id === 'icons' ? `<span class="rs-ic1">${iconSvg(x.src!)}</span>` : `<span class="rs-img${f.id === 'logos' ? ' rs-logo' : ''}${f.id === 'logos' && /ink|midnight|umber/.test(x.name) ? ' rs-light' : ''}"><img src="${assetUrl(id, x.src!)}" alt="" loading="lazy"></span>`;
+        return row({ thumb: th, name: x.name, kind: ext, size: kb(l, x.data.length), action: act(assetUrl(id, x.src!), `${L.dl} ${x.name}`) });
+      }).join('');
+    return `<ul class="rs-list" data-rs-panel="${f.id}" data-rs-title="${esc(f.name[l])}" hidden>${rows}</ul>`;
+  }).join('');
+  return `<div class="blk rs" data-rs data-view="list">
+    <div class="rs-bar"><h2 class="rs-title"><button type="button" class="rs-crumb0" data-rs-root>${fa ? 'منابع' : 'Resources'}</button><span class="rs-crumb" data-rs-crumb hidden><i>/</i><b></b></span></h2>
+      <div class="rs-tools"><div class="rs-views" role="group" aria-label="${fa ? 'نمایش' : 'View'}"><button type="button" data-rs-view="list" aria-pressed="true" aria-label="${fa ? 'فهرست' : 'List'}">${SVG.list}</button><button type="button" data-rs-view="grid" aria-pressed="false" aria-label="${fa ? 'شبکه' : 'Grid'}">${SVG.grid}</button></div>
+      <a class="rs-all" href="${assetUrl(id, 'brand-kit.zip')}" download>${iaDl()}${fa ? 'دانلود همه' : 'Download all'}</a></div></div>
+    <div class="rs-head" aria-hidden="true"><span>${L.name}</span><span>${L.kind}</span><span>${L.size}</span><span>${L.added}</span><span></span></div>
+    <ul class="rs-list" data-rs-panel="">${rootRows.join('')}${fontRows.join('')}${mdRows.join('')}</ul>${panels}
+  </div>`;
 }
 
 export const DATA_BLOCKS: Record<string, (c: Ctx) => string> = {
   'color-palette': colorPalette, 'color-usage': colorUsage, 'color-combos': colorCombos, 'color-misuse': colorMisuse, 'contrast-matrix': contrastMatrix,
+  resources,
   'logo-cards': logoCards, 'logo-grid': logoCards, 'logo-pairs': logoPairs, 'clear-space': clearSpace, 'logo-misuse': logoMisuse,
   'type-specimen': typeSpecimen, 'type-tester': typeTester, 'type-scale': typeScale,
   easing, 'motion-demos': motionDemos, 'layout-grid': layoutGrid, patterns,

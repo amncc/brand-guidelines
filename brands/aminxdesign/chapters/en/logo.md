@@ -5,18 +5,11 @@ title: Logo
 
 The AminXDesign logo is a wordmark: “AminX” in an italic serif and “Design” in a sans, the artist's hand meeting the designer's precision. The files in this chapter are the only approved versions; the logo is never redrawn, stretched or mirrored.
 
-## Wordmark {#wordmark}
+## Logos {#logos}
 
-The primary version and the first choice for every use. Sand on dark grounds; Umber or Midnight on light ones. Switch the tabs and grab each version's SVG.
+The wordmark is the primary version and the first choice for every use: Sand on dark grounds, Umber or Midnight on light ones. In small, square spaces such as avatars, favicons and app icons, the AXD symbol takes over; it is built from the wordmark's own “A”, “X” and “D”. Switch the tabs and grab each version's SVG.
 
-:::logo-cards{logos="wordmark"}
-:::
-
-## Symbol and app icon {#symbol}
-
-In small, square spaces such as social avatars, favicons and app icons, the wordmark stops being legible. The AXD symbol, Amin's own abbreviation for the brand, is built from the wordmark's own “A”, “X” and “D”, so no new shape is added to the brand.
-
-:::logo-cards{logos="symbol, app-icon"}
+:::logo-cards{logos="wordmark, symbol, app-icon" layout="bento"}
 :::
 
 :::proposal

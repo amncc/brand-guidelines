@@ -67,6 +67,7 @@ export type Color = Brand['tokens']['colors'][number];
 export interface Chapter {
   id: string; lang: Lang; title: string; source: string; body: string;
   fallbackFrom?: Lang; // اگر ترجمه نبود
+  hero: boolean;        // hero: false در front matter = بدون هیرو (مثل صفحه‌ی منابع Joisti)
 }
 
 const cache = new Map<string, Brand>();
@@ -101,7 +102,7 @@ export function loadChapter(brandId: string, id: string, lang: Lang): Chapter | 
   const found = tryLang(lang) ?? tryLang(lang === 'fa' ? 'en' : 'fa');
   if (!found) return null;
   const { meta, body } = splitFront(fs.readFileSync(found.p, 'utf8'));
-  return { id, lang: found.l, title: String(meta.title ?? id), source: found.p, body, fallbackFrom: found.l !== lang ? found.l : undefined };
+  return { id, lang: found.l, title: String(meta.title ?? id), source: found.p, body, fallbackFrom: found.l !== lang ? found.l : undefined, hero: meta.hero !== false };
 }
 
 export function chapterList(b: Brand, lang: Lang) {
@@ -155,3 +156,11 @@ export function logoFile(lg: Brand['tokens']['logos'][number], colorId?: string)
   return colorId && lg.pattern ? lg.pattern.replace('{color}', colorId) : lg.files.svg;
 }
 export const hexOf = (b: Brand, id: string) => color(b, id).hex;
+
+/** منبع دریافت فونت روی وب (برای «Get it on Google Fonts» و پنل ضروری‌ها) */
+export function fontSource(f: Brand['tokens']['fonts'][number]) {
+  const u = f.license.url ?? '';
+  if (u.includes('fonts.google.com')) return { name: 'Google Fonts', url: u };
+  if (f.license.redistributable) return { name: 'Google Fonts', url: `https://fonts.google.com/specimen/${f.family.replace(/ /g, '+')}` };
+  return { name: u ? new URL(u).hostname.replace(/^www\./, '') : '', url: u };
+}

@@ -5,11 +5,11 @@ title: Layout
 
 Layout rests on a six-column grid, generous margins and plenty of empty space. Images run edge to edge, text stays inside the margin, and in Persian everything mirrors.
 
-## Grid in use {#formats}
+## Grid {#formats}
 
-Four common formats on the six-column grid. Pick a format from the tabs and switch the columns on and off with the grid button.
+One six-column grid carries every format. Swipe through to see where the logo, headline and image sit on it.
 
-:::layout-grid{images="assets/photos/stone-steps.jpg, assets/photos/clay-sphere.jpg, assets/photos/umber-pebbles.jpg, assets/photos/dune-arches.jpg"}
+:::layout-grid{images="assets/photos/clay-sphere.jpg, assets/photos/stone-steps.jpg, assets/photos/dune-arches.jpg"}
 :::
 
 ## Web grid {#grid}

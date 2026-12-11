@@ -5,8 +5,7 @@ import path from 'node:path';
 import type { Brand, Color } from './brand';
 import { BRANDS_DIR, color, contrast, font, fontSource, fontStack, hexToRgb, linearRgb, logoFile, rgbToCmykApprox, themeHex, tx } from './brand';
 import { esc, formatDate, num, t, type Lang } from './i18n';
-import { folderZip, kitFolders } from './kit';
-import { buildBrandMd } from './brandmd';
+import { kitFolders } from './kit';
 import { assetUrl } from './paths';
 import { ia, iaDl, iaNe, SVG } from './icons';
 
@@ -38,23 +37,24 @@ function colorVals(c: Color) {
 }
 function tile(b: Brand, l: Lang, c: Color, cls = '') {
   const v = colorVals(c);
-  return `<button type="button" class="tile ${cls}" style="--sw:${c.hex};--fg:${fgOn(c.hex)};--w:${Math.max(c.usage ?? 0.05, 0.05)}" data-copy="${v.hex}" data-hex="${v.hex}" data-rgb="${v.rgb}" data-cmyk="${v.cmyk}" data-done="${esc(t(l, 'copied'))}">
+  return `<button type="button" class="tile ${cls}" style="--sw:${c.hex};--tf:${fgOn(c.hex)};--w:${Math.max(c.usage ?? 0.05, 0.05)}" data-copy="${v.hex}" data-hex="${v.hex}" data-rgb="${v.rgb}" data-cmyk="${v.cmyk}" aria-label="${esc(`${t(l, 'copy')} ${tx(c.name, l)}`)}">
     <span class="tile-name">${esc(tx(c.name, l))}${prop(l, c.placeholder)}</span>
-    <span class="tile-val"><code dir="ltr" data-val>${v.hex}</code><span class="tile-copy">${t(l, 'copy')}</span></span></button>`;
+    <span class="tile-val"><code dir="ltr" data-val>${v.hex}</code><span class="tile-state" aria-hidden="true"><span class="ts-copy">${t(l, 'copy')}</span><span class="ts-done">${SVG.check}${t(l, 'copied')}</span></span></span></button>`;
 }
+// پالت بنتو مثل Joisti: رنگ اصلی تمام‌قد در شروع، دو ستون کنارش؛ متن هر کاشی با رنگ پرکنتراست همان کاشی
 function colorPalette({ b, l, a }: Ctx) {
   const ids = list(a.colors);
   const cs = ids ? ids.map((id) => color(b, id)) : [...b.tokens.colors];
   const sorted = [...cs].sort((x, y) => (y.usage ?? 0) - (x.usage ?? 0));
-  const hero = sorted[0];
-  const brandCols = cs.filter((c) => c !== hero && c.role !== 'neutral');
-  const neutral = cs.filter((c) => c !== hero && c.role === 'neutral');
+  const hero = sorted[0]; const rest = cs.filter((c) => c !== hero);
+  const brandCols = rest.filter((c) => c.role !== 'neutral'); const neutral = rest.filter((c) => c.role === 'neutral');
+  let c2 = brandCols, c3 = neutral;
+  if (!c3.length || !c2.length) { const h = Math.ceil(rest.length / 2); c2 = rest.slice(0, h); c3 = rest.slice(h); }
   return `<div class="blk palette" data-palette>
-    <div class="blk-bar"><div class="seg" role="group" aria-label="format">${['hex', 'rgb', 'cmyk'].map((k, i) => `<button type="button" data-fmt-btn="${k}" aria-pressed="${i === 0}">${k.toUpperCase()}</button>`).join('')}</div></div>
+    <div class="blk-bar"><div class="seg seg-slide" role="group" aria-label="format">${['hex', 'rgb', 'cmyk'].map((k, i) => `<button type="button" data-fmt-btn="${k}" aria-pressed="${i === 0}">${k.toUpperCase()}</button>`).join('')}</div></div>
     <div class="pal-grid">${tile(b, l, hero, 'tile-hero')}
-      <div class="pal-col">${brandCols.map((c) => tile(b, l, c)).join('')}</div>
-      ${neutral.length ? `<div class="pal-col">${neutral.map((c) => tile(b, l, c)).join('')}</div>` : ''}</div>
-    <p class="blk-note">${l === 'fa' ? 'روی هر کاشی بزن تا مقدارش کپی شود. CMYK با «~» تقریبی است؛ قبل از چاپ نمونه‌ی چاپی بگیر.' : 'Click a tile to copy its value. CMYK marked “~” is approximate; proof before printing.'}</p></div>`;
+      <div class="pal-col">${c2.map((c) => tile(b, l, c)).join('')}</div>
+      ${c3.length ? `<div class="pal-col pal-col-b">${c3.map((c) => tile(b, l, c)).join('')}</div>` : ''}</div></div>`;
 }
 
 function colorUsage({ b, l, a }: Ctx) {
@@ -124,13 +124,14 @@ function logoCards({ b, l, a }: Ctx) {
   const ls = (list(a.logos) ?? [b.tokens.logos[0].id]).map((id) => logoById(b, id));
   return `<div class="blk logo-cards${a.layout === 'bento' ? ' lc-bento' : ''}" style="--n:${ls.length}">${ls.map((lg) => {
     const vs = lg.variants?.length ? lg.variants : [{ color: '', on: '' }];
+    const fgs = vs.map((v) => (v.on ? fgOn(color(b, v.on).hex) : '#FFFFFF'));
     const panels = vs.map((v, i) => {
       const f = assetUrl(b.brand.id, logoFile(lg, v.color || undefined));
       const bg = v.on ? color(b, v.on).hex : 'var(--surface)';
-      return `<div class="lc-panel" data-tab-panel="${i}" style="background:${bg}"${i ? ' hidden' : ''}><img src="${f}" alt="${esc(tx(lg.name, l))}${v.color ? ' — ' + esc(cname(b, l, v.color)) : ''}"><a class="chip lc-dl" href="${f}" download>${iaDl()}SVG</a></div>`;
+      return `<div class="lc-panel${i ? ' off' : ''}" data-tab-panel="${i}" style="background:${bg}"${i ? ' inert' : ''}><img src="${f}" alt="${esc(tx(lg.name, l))}${v.color ? ' — ' + esc(cname(b, l, v.color)) : ''}"><a class="lc-dl" href="${f}" download>${iaDl()}SVG</a></div>`;
     }).join('');
-    const tabs = vs.length > 1 ? `<div class="seg lc-tabs" role="tablist" aria-label="${esc(t(l, 'variants'))}">${vs.map((v, i) => `<button type="button" role="tab" data-tab="${i}" aria-selected="${i === 0}">${esc(cname(b, l, v.color))}</button>`).join('')}</div>` : '';
-    return `<figure class="logo-card" data-tabs>${tabs}${panels}<figcaption>${esc(tx(lg.name, l))} ${prop(l, lg.placeholder)}</figcaption></figure>`;
+    const tabs = vs.length > 1 ? `<div class="seg seg-slide lc-tabs" role="tablist" aria-label="${esc(t(l, 'variants'))}">${vs.map((v, i) => `<button type="button" role="tab" data-tab="${i}" data-fg="${fgs[i]}" aria-selected="${i === 0}">${esc(cname(b, l, v.color))}</button>`).join('')}</div>` : '';
+    return `<figure class="logo-card" data-tabs data-fade style="--lc-fg:${fgs[0]}">${tabs}<div class="lc-stack">${panels}</div><figcaption>${esc(tx(lg.name, l))} ${prop(l, lg.placeholder)}</figcaption></figure>`;
   }).join('')}</div>`;
 }
 function logoPairs({ b, l, a }: Ctx) {
@@ -246,13 +247,13 @@ function easing({ b, l, a }: Ctx) {
   const grid = Array.from({ length: 7 }, (_, i) => `<path d="M${(i + 1) / 8} 0V1M0 ${(i + 1) / 8}H1"/>`).join('');
   const fa = l === 'fa';
   const DN: Record<string, { fa: string; en: string }> = { fast: { fa: 'سریع', en: 'Fast' }, base: { fa: 'پایه', en: 'Base' }, slow: { fa: 'آرام', en: 'Slow' } };
-  return `<div class="blk easing" style="--ease:${css}">
+  return `<div class="blk easing" style="--ease:${css}" data-bezier="${e.bezier.join(',')}">
     <div class="ease-stage" dir="ltr" aria-hidden="true"><div class="ease-plot">
       <svg viewBox="0 0 1 1" preserveAspectRatio="none" class="ease-curve"><g class="ease-grid">${grid}</g>
         <path d="M0 1L1 0" class="ease-lin"/><line x1="0" y1="1" x2="${x1}" y2="${1 - y1}" class="ease-handle"/><line x1="1" y1="0" x2="${x2}" y2="${1 - y2}" class="ease-handle"/>
         <path d="M0 1 C${x1} ${1 - y1} ${x2} ${1 - y2} 1 0" class="ease-path"/></svg>
       <i class="ease-h h1" style="left:${x1 * 100}%;top:${(1 - y1) * 100}%"></i><i class="ease-h h2" style="left:${x2 * 100}%;top:${(1 - y2) * 100}%"></i>
-      <span class="ease-x"><span class="ease-y"><i class="ease-dot"></i></span></span>
+      <i class="ease-guide"></i><i class="ease-dot"></i>
       <span class="ease-ax ax-x">${fa ? "زمان" : "time"}</span><span class="ease-ax ax-y">${fa ? "پیشرفت" : "progress"}</span></div></div>
     <div class="ease-side">
       <p class="ease-kicker">${l === 'fa' ? 'منحنی امضا' : 'Signature curve'}</p>
@@ -263,51 +264,62 @@ function easing({ b, l, a }: Ctx) {
       <div class="ease-copy"><span>${l === 'fa' ? 'کپی برای' : 'Copy for'}</span>${copyBtn(css, l, `${CP}CSS`)}${copyBtn(ae, l, `${CP}After Effects`)}${copyBtn(blender, l, `${CP}Blender`)}</div></div></div>`;
 }
 
-// دموهای حرکت: لوپ بی‌درز با CSS؛ نشانگر موس هم با کی‌فریم حرکت می‌کند و در RTL قرینه می‌شود.
+// دموهای حرکت: رابط با کلاس‌های حالت و ترنزیشن CSS، نشانگر با اسکریپت (guide.ts) که مرکز واقعی هر دکمه را اندازه می‌گیرد؛ پس دقیقاً روی هدف می‌نشیند و در RTL هم درست است.
 const CURSOR = '<span class="md-cur" aria-hidden="true"><svg viewBox="0 0 20 22"><path d="M2 1.5v16.2l4.3-4.1 2.9 6.6 2.8-1.2-2.9-6.5h6.1z"/></svg><i></i></span>';
 function motionDemos({ b, l }: Ctx) {
-  const wm = b.tokens.logos[0]; const v = wm.variants?.[0];
+  const wm = b.tokens.logos[0]; const v = wm.variants?.find((x) => x.color === 'sand') ?? wm.variants?.[0];
   const f = assetUrl(b.brand.id, logoFile(wm, v?.color));
   const ph1 = (n: string) => assetUrl(b.brand.id, `assets/photos/${n}.jpg`);
   const fa = l === 'fa';
-  const D = (k: string, inner: string, title: [string, string], desc: [string, string]) =>
-    `<figure class="md demo-${k}"><div class="md-stage" aria-hidden="true">${inner}</div><figcaption><b>${fa ? title[0] : title[1]}</b><span>${fa ? desc[0] : desc[1]}</span></figcaption></figure>`;
-  const arrowCell = `<span class="md-ar"><svg viewBox="0 0 24 24"><path d="M7 17 17 7M8.5 7H17v8.5"/></svg></span>`;
+  const e = b.tokens.motion.easings.find((x) => x.id === 'brand') ?? b.tokens.motion.easings[0];
+  const D = (k: string, inner: string, title: [string, string], desc: [string, string], script = '') =>
+    `<figure class="md demo-${k}"${script ? ` data-md-script="${script}"` : ''}><div class="md-stage" aria-hidden="true">${inner}</div><figcaption><b>${fa ? title[0] : title[1]}</b><span>${fa ? desc[0] : desc[1]}</span></figcaption></figure>`;
+  const arrowCell = `<span class="md-ar"><span class="ia ia-ne">${SVG.ne}${SVG.ne}</span></span>`;
   const cards = ['clay-sphere', 'midnight-torus', 'dune-arches', 'umber-pebbles'].map((n) => `<i style="background-image:url(${ph1(n)})"></i>`).join('');
   const items = fa ? ['ویرایش', 'تکثیر', 'دانلود', 'حذف'] : ['Edit', 'Duplicate', 'Download', 'Delete'];
-  return `<div class="blk motion-demos" data-md>
+  return `<div class="blk motion-demos" data-md style="--be:cubic-bezier(${e.bezier.join(',')})">
     ${D('logo', `<div class="md-logo"><img src="${f}" alt=""></div>`, ['لوگو', 'Logo'], ['از پشت یک خط بالا می‌آید، می‌ماند و بالا می‌رود.', 'Rises from behind a line, holds, then exits up.'])}
     ${D('headline', `<div class="md-lines"><span><i>${fa ? 'هر رندر' : 'Every render'}</i></span><span><i>${fa ? 'یک داستان است' : 'tells a story'}</i></span></div>`, ['تیتر', 'Headline'], ['خط‌به‌خط، با ۸۰ میلی‌ثانیه فاصله.', 'Line by line, 80ms apart.'])}
-    ${D('button', `<span class="md-btn"><span class="md-bl">${fa ? 'شروع پروژه' : 'Start a project'}</span>${arrowCell}</span>${CURSOR}`, ['دکمه', 'Button'], ['هاور فلش را جلو می‌برد؛ فشار، کمی کوچک و برگشت.', 'Hover nudges the arrow; press shrinks and springs back.'])}
-    ${D('toggle', `<span class="md-toggle"><i></i></span>${CURSOR}`, ['سوییچ', 'Toggle'], ['دستگیره در جهت خواندن جابه‌جا می‌شود.', 'The knob travels in reading direction.'])}
-    ${D('carousel', `<div class="md-car"><div class="md-track">${cards}</div></div><span class="md-dots"><i></i><i></i><i></i></span><span class="md-next">${ia(SVG.arrow, 'f', fa ? 'flip' : '')}</span>${CURSOR}`, ['اسلاید', 'Carousel'], ['هر کلیک یک کارت جلو؛ در فارسی به سمت چپ.', 'Each click moves one card; in Persian it moves left.'])}
-    ${D('menu', `<div class="md-menu"><span class="md-mb">${fa ? 'گزینه‌ها' : 'Options'}<svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span><ul>${items.map((x) => `<li>${x}</li>`).join('')}</ul></div>${CURSOR}`, ['منو', 'Menu'], ['از دکمه باز می‌شود؛ گزینه‌ها پشت‌سرهم.', 'Unfolds from its button; items follow in turn.'])}
+    ${D('button', `<span class="md-btn" data-t="btn"><span class="md-bl">${fa ? 'شروع پروژه' : 'Start a project'}</span>${arrowCell}</span>${CURSOR}`, ['دکمه', 'Button'], ['هاور فلش را جلو می‌برد؛ فشار، کمی کوچک و برگشت.', 'Hover nudges the arrow; press shrinks and springs back.'], 'button')}
+    ${D('toggle', `<div class="md-set"><span class="md-set-t"><b>${fa ? 'اعلان‌ها' : 'Notifications'}</b><small>${fa ? 'پروژه‌های تازه' : 'New projects'}</small></span><span class="md-toggle" data-t="tg"><i></i></span></div>${CURSOR}`, ['سوییچ', 'Toggle'], ['دستگیره در جهت خواندن جابه‌جا می‌شود.', 'The knob travels in reading direction.'], 'toggle')}
+    ${D('carousel', `<div class="md-car"><div class="md-track">${cards}</div></div><div class="md-car-bar"><span class="md-dots">${[0, 1, 2].map((i) => `<i data-t="d${i}"></i>`).join('')}</span><span class="md-next" data-t="next">${ia(SVG.arrow, 'f', fa ? 'flip' : '')}</span></div>${CURSOR}`, ['اسلاید', 'Carousel'], ['هر کلیک یک کارت جلو؛ در فارسی به سمت چپ.', 'Each click moves one card; in Persian it moves left.'], 'carousel')}
+    ${D('menu', `<div class="md-menu"><span class="md-mb" data-t="mb">${fa ? 'گزینه‌ها' : 'Options'}<svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span><ul>${items.map((x, i) => `<li data-t="m${i}">${x}</li>`).join('')}</ul></div>${CURSOR}`, ['منو', 'Menu'], ['از دکمه باز می‌شود؛ گزینه‌ها پشت‌سرهم.', 'Unfolds from its button; items follow in turn.'], 'menu')}
     ${D('reveal', `<div class="md-rev"><img src="${ph1('stone-steps')}" alt=""><i></i></div>`, ['نمایش تصویر', 'Image reveal'], ['پرده از ابتدای خط کنار می‌رود و تصویر جا می‌افتد.', 'A wipe from the start of the line; the image settles.'])}
-    ${D('tooltip', `<span class="md-tipw"><span class="md-ib">${SVG.dl}</span><span class="md-tip">${fa ? 'دانلود SVG' : 'Download SVG'}</span></span>${CURSOR}`, ['راهنما', 'Tooltip'], ['با مکث نشانگر، کمی بالا می‌آید و ظاهر می‌شود.', 'Rises in when the pointer rests.'])}
-    ${D('modal', `<div class="md-page"><i></i><i></i><i></i><span class="md-open">${fa ? 'جزئیات' : 'Details'}</span></div><div class="md-scrim"></div><div class="md-modal"><span class="md-x">×</span><b>${fa ? 'پروژه‌ی جدید' : 'New project'}</b><i></i><i></i><span class="md-cta">${fa ? 'ارسال' : 'Send'}${arrowCell}</span></div>${CURSOR}`, ['پنجره', 'Modal'], ['از مرکز بزرگ می‌شود؛ پس‌زمینه تیره.', 'Scales up from centre over a dimmed page.'])}
+    ${D('tooltip', `<span class="md-tipw"><span class="md-ib" data-t="ib">${SVG.dl}</span><span class="md-tip">${fa ? 'دانلود SVG' : 'Download SVG'}</span></span>${CURSOR}`, ['راهنما', 'Tooltip'], ['با مکث نشانگر، کمی بالا می‌آید و ظاهر می‌شود.', 'Rises in when the pointer rests.'], 'tooltip')}
+    ${D('modal', `<div class="md-page"><i></i><i></i><i></i><span class="md-open" data-t="open">${fa ? 'جزئیات' : 'Details'}</span></div><div class="md-scrim"></div><div class="md-modal"><span class="md-x" data-t="x">${SVG.x}</span><b>${fa ? 'پروژه‌ی جدید' : 'New project'}</b><i></i><i></i><span class="md-cta">${fa ? 'ارسال' : 'Send'}${arrowCell}</span></div>${CURSOR}`, ['پنجره', 'Modal'], ['از مرکز بزرگ می‌شود؛ پس‌زمینه تیره.', 'Scales up from centre over a dimmed page.'], 'modal')}
   </div>`;
 }
 
 // ───────────────────────────── چیدمان ─────────────────────────────
 function layoutGrid({ b, l, a }: Ctx) {
+  // اسلایدر «گرید» به سبک Joisti: متن هر اسلاید در ستون شروع، قالب نمونه روی کارت، شماره‌های گرد و فلش‌ها
+  const fa = l === 'fa';
   const wm = b.tokens.logos[0]; const sym = b.tokens.logos.find((x) => x.id === 'symbol') ?? wm;
-  const imgs = list(a.images) ?? [];
-  const fm: [string, string, string, string, string][] = [
-    ['poster', '1/1.414', l === 'fa' ? 'پوستر A' : 'A poster', l === 'fa' ? 'حاشیه ۶٪ ضلع کوتاه · ۶ ستون · نشانه بالای شروع، لوگوتایپ تمام‌عرض پایین.' : '6% margin · six columns · symbol top start, wordmark full width at the bottom.', 'logo'],
-    ['square', '1/1', l === 'fa' ? 'پست مربع' : 'Square post', l === 'fa' ? 'تصویر نیمه‌ی بالا لبه‌به‌لبه، تیتر روی زمینه‌ی ساده‌ی پایین.' : 'Image fills the top half edge to edge; headline on the plain lower half.', 'photo'],
-    ['story', '9/16', l === 'fa' ? 'استوری' : 'Story', l === 'fa' ? 'حاشیه‌ی امن ۱۴٪ بالا و پایین برای رابط اپ.' : '14% safe zone top and bottom for app UI.', 'photo-full'],
-    ['slide', '16/9', l === 'fa' ? 'اسلاید ارائه' : 'Slide', l === 'fa' ? 'تصویر نیمه‌ی شروع، متن روی نیمه‌ی دیگر داخل حاشیه‌ی ۶٪.' : 'Image on the start half; text on the other half inside the 6% margin.', 'split'],
-  ];
+  const imgs = (list(a.images) ?? []).map((x) => assetUrl(b.brand.id, x));
+  const img = (i: number) => imgs.length ? imgs[i % imgs.length] : '';
   const sf = assetUrl(b.brand.id, logoFile(sym, 'sand')); const wf = assetUrl(b.brand.id, logoFile(wm, 'sand'));
-  const head = l === 'fa' ? 'عمق، نور، داستان' : 'Depth, light, story';
-  const cols = '<div class="lg-cols" aria-hidden="true">' + '<i></i>'.repeat(6) + '</div>';
-  return `<div class="blk layout-grid" data-tabs data-lg>
-    <div class="blk-bar"><div class="seg" role="tablist">${fm.map((x, i) => `<button type="button" role="tab" data-tab="${i}" aria-selected="${i === 0}">${esc(x[2])}</button>`).join('')}</div>
-      <button type="button" class="chip" data-grid-toggle aria-pressed="true">${ICON.grid}${t(l, 'gridToggle')}</button></div>
-    ${fm.map(([k, ar, , cap, kind], i) => `<figure class="lg-panel" data-tab-panel="${i}"${i ? ' hidden' : ''}><div class="lg-stage"><div class="lg-fmt lg-${kind}" style="aspect-ratio:${ar}">
-        ${kind === 'logo' ? `<canvas class="dither lg-bg" data-dither="${b.tokens.colors.filter((c) => ['midnight', 'umber', 'clay'].includes(c.id)).map((c) => c.hex).join(',')}" data-seed="${i + 11}" data-gamma="2" data-shade="0.8" aria-hidden="true"></canvas>` : `<img class="lg-img" src="${esc(imgs[i % Math.max(imgs.length, 1)] ? assetUrl(b.brand.id, imgs[i % imgs.length]) : '')}" alt="" loading="lazy">`}
-        <div class="lg-safe">${cols}<img class="lg-sym" src="${sf}" alt=""><p class="lg-head">${esc(head)}</p><img class="lg-wm" src="${wf}" alt=""></div></div></div>
-      <figcaption>${esc(cap)}</figcaption></figure>`).join('')}</div>`;
+  const head = fa ? 'عمق، نور،<br>داستان' : 'Depth, light,<br>story';
+  const subh = esc(tx(b.brand.tagline, l));
+  const cols = '<div class="lgs-cols" aria-hidden="true">' + '<i></i>'.repeat(6) + '</div>';
+  const corners = '<i class="lgs-c"></i>'.repeat(4);
+  const dither = b.tokens.colors.filter((c) => ['midnight', 'umber', 'clay'].includes(c.id)).map((c) => c.hex).join(',');
+  const slides: [string, string, string][] = [
+    [fa ? 'پایه' : 'Setup', fa ? 'حاشیه‌ی استاندارد ۶٪ ضلع کوتاه قالب است و هر قالب شش ستون با فاصله‌ی ۲٪ دارد.<br><br>نشانه به پهنای یک ستون است و لوگوتایپ تمام فاصله‌ی بین دو حاشیه را می‌گیرد.' : "The standard margin is 6% of the format's shortest side, and every format has six columns with 2% gutters.<br><br>The symbol is one column wide; the wordmark spans the full width between the margins.",
+      `<div class="lgs-fmt lgs-poster"><canvas class="dither lgs-bg" data-dither="${dither}" data-seed="11" data-gamma="2.4" data-shade="0.85" data-scale="1.5" aria-hidden="true"></canvas><div class="lgs-m">${cols}<img class="lgs-sym" src="${sf}" alt=""><img class="lgs-wm" src="${wf}" alt=""></div></div>`],
+    [fa ? 'لوگو' : 'Logo', fa ? 'نشانه در گوشه‌ی بالای شروع، روی حاشیه می‌نشیند و لوگوتایپ روی حاشیه‌ی پایین می‌ایستد. تصویر می‌تواند کل قالب یا فقط نیمه‌ی بالایش را پر کند.' : 'The symbol sits in the top start corner, on the margin, and the wordmark stands on the bottom margin. An image can fill the whole format or only its top half.',
+      `<div class="lgs-fmt lgs-poster lgs-half"><img class="lgs-bg" src="${img(0)}" alt="" loading="lazy"><div class="lgs-m">${cols}<img class="lgs-sym" src="${sf}" alt=""><img class="lgs-wm" src="${wf}" alt=""></div></div>`],
+    [fa ? 'عکاسی و رندر' : 'Photography', fa ? 'در قالب‌های عریض، تصویر یا رندر نیمه‌ی شروع را لبه‌به‌لبه پر می‌کند. متن روی زمینه‌ی تیره و داخل حاشیه‌ی ۶٪ می‌ماند: تیتر بالا، زیرتیتر روی حاشیه‌ی پایین و نشانه در گوشه‌ی پایین.' : 'In wide formats the image or render fills the start half, edge to edge. Type stays on the dark ground inside the 6% margin: headline at the top, subheading on the bottom margin, symbol in the bottom end corner.',
+      `<div class="lgs-fmt lgs-wide"><img class="lgs-bg" src="${img(1)}" alt="" loading="lazy"><div class="lgs-m">${corners}<p class="lgs-h">${head}</p><p class="lgs-s">${subh}</p><img class="lgs-sym" src="${sf}" alt=""></div></div>`],
+    [fa ? 'وسط‌چین' : 'Centred', fa ? 'همان تقسیم، این بار وسط‌چین. تیتر، زیرتیتر و نشانه به همین ترتیب در میانه‌ی نیمه‌ی تیره روی هم می‌نشینند. برای پیام‌های کوتاه یک یا دوخطی.' : 'The same split, centred. Headline, subheading and symbol stack in that order in the middle of the dark half. Use it for short messages of one or two lines.',
+      `<div class="lgs-fmt lgs-wide lgs-center"><img class="lgs-bg" src="${img(2)}" alt="" loading="lazy"><div class="lgs-m">${corners}<div class="lgs-stack"><p class="lgs-h">${head}</p><p class="lgs-s">${subh}</p><img class="lgs-sym" src="${sf}" alt=""></div></div></div>`],
+  ];
+  const chev = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 7 5 5-5 5"/></svg>';
+  return `<div class="blk lgs" data-lgs role="region" aria-roledescription="carousel" aria-label="${fa ? 'گرید در قالب‌ها' : 'Grid in formats'}">
+    <div class="lgs-view"><div class="lgs-track">${slides.map(([h, p, fmt], i) => `<div class="lgs-slide" role="group" aria-roledescription="slide" aria-label="${num(l, i + 1)} / ${num(l, slides.length)}"${i ? ' inert' : ''}>
+      <div class="lgs-text"><h3>${esc(h)}</h3><p>${p}</p></div><div class="lgs-stage">${fmt}</div></div>`).join('')}</div>
+      <div class="lgs-nav"><span></span><div><button type="button" class="lgs-arr lgs-prev" data-lgs-step="-1" aria-label="${fa ? 'قبلی' : 'Previous'}" hidden>${chev}</button><button type="button" class="lgs-arr lgs-next" data-lgs-step="1" aria-label="${fa ? 'بعدی' : 'Next'}">${chev}</button></div></div></div>
+    <div class="lgs-pager"><span></span><div>${slides.map((_, i) => `<button type="button" data-lgs-go="${i}" aria-label="${fa ? 'برو به' : 'Go to'} ${num(l, i + 1)}"${i ? '' : ' aria-current="true"'}>${num(l, i + 1)}</button>`).join('')}</div></div>
+  </div>`;
 }
 
 // ───────────────────────────── تصویرسازی و پترن ─────────────────────────────
@@ -395,12 +407,17 @@ function ditherMaker({ b, l }: Ctx) {
     : `conic-gradient(from 225deg, ${cs.map((c, k) => `${c.hex} ${(k / cs.length) * 100}% ${((k + 1) / cs.length) * 100}%`).join(', ')})`;
   const shape = (w: number, h: number) => `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="${12 - w / 2}" y="${12 - h / 2}" width="${w}" height="${h}" rx="1.5"/></svg>`;
   const aspects: [string, string, string, string][] = [['1/1', shape(14, 14), 'مربع ۱:۱', 'Square 1:1'], ['4/5', shape(13, 16), 'پرتره ۴:۵', 'Portrait 4:5'], ['16/9', shape(18, 10), 'افقی ۱۶:۹', 'Landscape 16:9'], ['9/16', shape(10, 18), 'استوری ۹:۱۶', 'Story 9:16']];
+  const src: [string, string][] = [['flow', fa ? 'گرادیان برند' : 'Brand gradient'], ['file', fa ? 'تصویر خودت…' : 'Your picture…']];
   return `<div class="blk maker" data-maker>
-    <div class="mk-stage"><canvas class="mk-canvas" width="400" height="500" aria-label="${fa ? 'پیش‌نمایش پترن' : 'Pattern preview'}"></canvas>
-      <button type="button" class="mk-expand ibtn" data-mk-expand aria-label="${fa ? 'تمام‌صفحه' : 'Full screen'}">${SVG.expand}</button></div>
+    <button type="button" class="mk-expand ibtn" data-mk-expand aria-label="${fa ? 'تمام‌صفحه' : 'Full screen'}">${SVG.expand}</button>
+    <div class="mk-stage"><div class="mk-frame"><canvas class="mk-canvas" width="400" height="500" aria-label="${fa ? 'پیش‌نمایش پترن' : 'Pattern preview'}"></canvas></div></div>
     <div class="mk-ctl">
       <p class="mk-label">${fa ? 'پترن' : 'Pattern'}</p>
-      <label class="mk-field"><span>${t(l, 'picture')}</span><select data-mk-src><option value="flow">${fa ? 'گرادیان برند' : 'Brand gradient'}</option><option value="file">${fa ? 'تصویر خودت…' : 'Your picture…'}</option></select>${SVG.chevron}<input type="file" accept="image/*" hidden data-mk-file></label>
+      <div class="mk-dd" data-mk-dd>
+        <button type="button" class="mk-field" aria-haspopup="listbox" aria-expanded="false" data-mk-dd-btn><span>${t(l, 'picture')}</span><b data-mk-dd-val>${src[0][1]}</b>${SVG.chevron}</button>
+        <ul class="mk-pop" role="listbox" tabindex="-1" data-mk-pop>${src.map(([v, n], i) => `<li role="option" data-v="${v}" aria-selected="${i === 0}" tabindex="-1"><span>${n}</span>${SVG.check}</li>`).join('')}</ul>
+        <input type="file" accept="image/*" hidden data-mk-file>
+      </div>
       ${sfield(t(l, 'swirl'), 'swirl', 0, 100, 50).replace('data-sf="swirl"', 'data-sf="swirl" data-mk-swirl')}
       <div class="mk-colors"><div class="mk-ch"><span>${fa ? 'رنگ' : 'Color'}</span><b data-mk-name>${esc(first)}</b></div>
         <div class="mk-sws">${ps.map((p, i) => { const cs = p.colors.map((c) => color(b, c)); return `<button type="button" class="mk-pair" data-mk-pair="${cs.map((c) => c.hex).join(',')}" aria-pressed="${i === 0}" aria-label="${esc(pname(cs))}" data-name="${esc(pname(cs))}" style="--sw:${sw(cs)}"></button>`; }).join('')}</div></div>
@@ -457,60 +474,73 @@ function download({ b, l, a }: Ctx) {
 }
 
 // ───────────────────────────── منابع (فایل‌منیجر به سبک Joisti) ─────────────────────────────
+// ریشه: پوشه‌ها، فونت‌ها و فایل برند برای AI. با هاور، تیک انتخاب کنار هر ردیف ظاهر می‌شود و فقط موارد انتخابی دانلود می‌شوند.
 const kb = (l: Lang, n: number) => (n < 1024 ? `${num(l, n)} B` : n < 1024 * 1024 ? `${num(l, Math.max(1, Math.round(n / 1024)))} KB` : `${num(l, Math.round(n / 104857.6) / 10)} MB`);
-const FOLDER_SVG = '<svg class="rs-fsvg" viewBox="0 0 64 50" aria-hidden="true"><path class="rs-fb" d="M2 8a5 5 0 0 1 5-5h15.5a5 5 0 0 1 3.6 1.5L30 8.6h27a5 5 0 0 1 5 5V43a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5z"/><path class="rs-ff" d="M2 17a5 5 0 0 1 5-5h50a5 5 0 0 1 5 5v26a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5z"/></svg>';
+const FOLDER_SVG = '<svg class="rs-fsvg" viewBox="0 0 72 56" aria-hidden="true"><path class="rs-fb" d="M4 9a5 5 0 0 1 5-5h15a5 5 0 0 1 3.5 1.4L32 10h31a5 5 0 0 1 5 5v32a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path class="rs-ff" d="M4 18a4 4 0 0 1 4-4h56a4 4 0 0 1 4 4v29a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/></svg>';
+const CK = `<span class="rs-ckb" aria-hidden="true"><svg viewBox="0 0 24 24" class="ck-on"><path d="m6 12.5 4 4L18 8"/></svg><svg viewBox="0 0 24 24" class="ck-mid"><path d="M7 12h10"/></svg></span>`;
 function resources({ b, l }: Ctx) {
   const fa = l === 'fa'; const id = b.brand.id;
-  const date = formatDate(l, String(b.brand.updated));
   const folders = kitFolders(b);
-  const iconSvg = (src: string) => fs.readFileSync(path.join(BRANDS_DIR, id, src), 'utf8').replace(/<\?xml[^>]*>/, '').replace('<svg ', '<svg aria-hidden="true" ');
-  const L = { name: fa ? 'نام' : 'Name', kind: fa ? 'نوع' : 'Kind', size: fa ? 'اندازه' : 'Size', added: fa ? 'به‌روزرسانی' : 'Updated', folder: fa ? 'پوشه' : 'Folder', files: (n: number) => (fa ? `${num(l, n)} فایل` : `${n} files`), dl: t(l, 'download'), open: fa ? 'باز کردن' : 'Open' };
+  const date = formatDate(l, String(b.brand.updated));
+  const L = { name: fa ? 'نام' : 'Name', kind: fa ? 'نوع' : 'Kind', size: fa ? 'اندازه' : 'Size', added: fa ? 'افزوده' : 'Added', dl: t(l, 'download'), open: fa ? 'باز کردن' : 'Open', look: fa ? 'دیدن' : 'Look at', sel: fa ? 'انتخاب' : 'Select' };
+  const files = (n: number, kind: string) => (fa ? `${num(l, n)} فایل · ${kind}` : `${n} files · ${kind}`);
   const sym = b.tokens.logos.find((x) => x.id === 'symbol') ?? b.tokens.logos[0];
   const symSrc = assetUrl(id, logoFile(sym, sym.variants?.find((v) => v.color === 'sand')?.color ?? sym.variants?.[0]?.color));
+  // داخل پوشه مثل Joisti فقط برای لوگو و رنگ چیزی دیده می‌شود؛ بقیه پوشه‌ی خالی ساده‌اند
   const inner: Record<string, string> = {
     logos: `<img src="${symSrc}" alt="">`,
-    colors: `<span class="rs-dots">${b.tokens.colors.slice(0, 5).map((c) => `<i style="background:${c.hex}"></i>`).join('')}</span>`,
-    icons: `<span class="rs-ics">${(folders.find((f) => f.id === 'icons')?.files ?? []).filter((f) => /cube|sphere|light/.test(f.name)).slice(0, 3).map((f) => iconSvg(f.src!)).join('')}</span>`,
-    illustrations: (() => { const f = folders.find((x) => x.id === 'illustrations')?.files[0]; return f ? `<img class="rs-ill" src="${assetUrl(id, f.src!)}" alt="">` : ''; })(),
-    renders: `<span class="rs-ph">${(folders.find((f) => f.id === 'renders')?.files ?? []).slice(0, 3).map((f) => `<img src="${assetUrl(id, f.src!)}" alt="" loading="lazy">`).join('')}</span>`,
+    colors: `<span class="rs-dots">${b.tokens.colors.filter((c) => c.role !== 'neutral').slice(0, 3).map((c) => `<i style="background:${c.hex}"></i>`).join('')}</span>`,
   };
+  const folderThumb = (fid: string) => `<span class="rs-folder">${FOLDER_SVG}<span class="rs-fin">${inner[fid] ?? ''}</span></span>`;
+  const fileThumb = `<span class="rs-tile rs-file">${SVG.file}</span>`;
   const act = (href: string, label: string, ext = false) => `<a class="rs-act" href="${esc(href)}"${ext ? ' target="_blank" rel="noopener"' : ' download'} aria-label="${esc(label)}">${ext ? iaNe() : iaDl()}</a>`;
-  const row = (o: { thumb: string; name: string; sub?: string; kind: string; size: string; action: string; open?: string; cls?: string; attrs?: string }) =>
-    `<li class="rs-row${o.cls ? ' ' + o.cls : ''}"${o.attrs ?? ''}><span class="rs-thumb">${o.thumb}</span><span class="rs-name">${o.open ? `<button type="button" class="rs-open" data-rs-open="${o.open}">${esc(o.name)}</button>` : `<span class="rs-n">${esc(o.name)}</span>`}${o.sub ? `<small>${o.sub}</small>` : ''}</span><span class="rs-kind">${o.kind}</span><span class="rs-size"><bdi dir="ltr">${o.size}</bdi></span><span class="rs-date">${date}</span>${o.action}</li>`;
-  const fileThumb = (ext: string) => `<span class="rs-file"><svg viewBox="0 0 24 28" aria-hidden="true"><path d="M5 2h10l6 6v16a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/><path d="M15 2v6h6"/></svg><b>${esc(ext)}</b></span>`;
+  type Row = { key: string; thumb: string; name: string; kind: string; size?: string; added?: string; action: string; hit: string; dl: string; dlName: string; dlType: 'zip' | 'file' | 'link'; look?: string; cls?: string };
+  const row = (o: Row) => `<li class="rs-row${o.cls ? ' ' + o.cls : ''}" data-key="${esc(o.key)}" data-dl="${esc(o.dl)}" data-dl-name="${esc(o.dlName)}" data-dl-type="${o.dlType}"${o.look ? ` ${o.look}` : ''}>
+    <button type="button" class="rs-ck" role="checkbox" aria-checked="false" aria-label="${esc(`${L.sel} ${o.name}`)}">${CK}</button>
+    <div class="rs-item">${o.hit}<span class="rs-thumb">${o.thumb}</span><span class="rs-name"><bdi>${esc(o.name)}</bdi></span><span class="rs-kind">${o.kind}</span><span class="rs-size">${o.size ? `<bdi dir="ltr">${o.size}</bdi>` : ''}</span><span class="rs-date">${o.added ?? ''}</span>${o.action}</div></li>`;
+  const hitOpen = (fid: string, name: string) => `<button type="button" class="rs-hit" data-rs-open="${fid}" aria-label="${esc(`${L.open} ${name}`)}"></button>`;
+  const hitLook = (name: string) => `<button type="button" class="rs-hit" data-rs-look aria-label="${esc(`${L.look} ${name}`)}"></button>`;
+  const hitLink = (href: string, name: string) => `<a class="rs-hit" href="${esc(href)}" target="_blank" rel="noopener" aria-label="${esc(name)}"></a>`;
+  const fileUrl = (fid: string, x: { name: string; src?: string }) => assetUrl(id, x.src ?? `kit/${fid}/${x.name}`);
   // ریشه
   const rootRows = folders.map((f) => {
-    const z = folderZip(b, f.id);
-    const sub = f.id === 'colors' ? (fa ? `${num(l, b.tokens.colors.length)} رنگ` : `${b.tokens.colors.length} colors`) : L.files(f.files.length);
-    return row({ thumb: `<span class="rs-folder">${FOLDER_SVG}<span class="rs-fin">${inner[f.id] ?? ''}</span></span>`, name: f.name[l], sub, kind: `${L.folder} · ${f.kind}`, size: kb(l, z.length), open: f.id, action: act(assetUrl(id, `kit/${f.id}.zip`), `${L.dl} ${f.name[l]} (ZIP)`) });
+    const kind = f.id === 'colors' ? (fa ? `${num(l, b.tokens.colors.length)} رنگ` : `${b.tokens.colors.length} colors`) : f.id === 'icons' ? (fa ? `${num(l, f.files.length)} آیکن · SVG` : `${f.files.length} icons · SVG`) : files(f.files.length, f.kind);
+    const zip = assetUrl(id, `kit/${f.id}.zip`);
+    return row({ key: `f:${f.id}`, thumb: folderThumb(f.id), name: f.name[l], kind, action: act(zip, `${L.dl} ${f.name[l]}`), hit: hitOpen(f.id, f.name[l]), dl: zip, dlName: `${id}-${f.id}`, dlType: 'zip' });
   });
   const fontRows = b.tokens.fonts.map((f) => {
     const s = fontSource(f);
-    return row({ thumb: `<span class="rs-aa" style="font-family:${esc(fontStack(b, f.id))}">${f.script === 'arabic' ? 'آب' : 'Aa'}</span>`, name: f.family, sub: f.brandFont ? (fa ? `جایگزین وب ${esc(f.brandFont.family)}` : `Web stand-in for ${esc(f.brandFont.family)}`) : (fa ? 'فونت اصلی' : 'Primary typeface'), kind: `${fa ? 'فونت' : 'Font'} · ${esc(f.license.name)}`, size: '—', action: act(s.url, `${s.name}: ${f.family}`, true), attrs: ` data-cursor="${esc(fa ? `دریافت از ${s.name}` : `Get it on ${s.name}`)}"` });
+    return row({ key: `t:${f.id}`, thumb: `<span class="rs-tile rs-aa" style="font-family:${esc(fontStack(b, f.id))}">${f.script === 'arabic' ? 'آب' : 'Aa'}</span>`, name: f.family, kind: `<bdi dir="ltr">${esc(s.name)}</bdi>`, action: act(s.url, `${s.name}: ${f.family}`, true), hit: hitLink(s.url, `${s.name}: ${f.family}`), dl: s.url, dlName: f.family, dlType: 'link' });
   });
-  const mdRows = (['fa', 'en'] as const).filter((x) => b.brand.languages.includes(x)).map((x) => {
-    const f = x === 'fa' ? 'brand.fa.md' : 'brand.md';
-    const size = new TextEncoder().encode(buildBrandMd(b, x, 'https://example.com/')).length;
-    return row({ thumb: fileThumb('MD'), name: f, sub: fa ? (x === 'fa' ? 'گاید برای هوش مصنوعی، فارسی' : 'گاید برای هوش مصنوعی، انگلیسی') : (x === 'fa' ? 'Brand file for AI, Persian' : 'Brand file for AI, English'), kind: 'Markdown', size: kb(l, size), action: act(assetUrl(id, f), `${L.dl} ${f}`) });
-  });
+  const mdFile = fa ? 'brand.fa.md' : 'brand.md';
+  const mdUrl = assetUrl(id, mdFile);
+  const mdName = fa ? 'فایل برند برای هوش مصنوعی' : 'Brand file for AI';
+  const mdRow = row({ key: 'md', thumb: fileThumb, name: mdName, kind: 'Markdown', action: act(mdUrl, `${L.dl} ${mdName}`), hit: hitLook(mdName), dl: mdUrl, dlName: mdFile, dlType: 'file', look: `data-src="${esc(mdUrl)}" data-fname="${esc(mdFile)}" data-text` });
   // زیرپوشه‌ها
   const panels = folders.map((f) => {
-    const rows = f.id === 'colors'
-      ? b.tokens.colors.map((c) => row({ thumb: `<span class="rs-sw" style="background:${c.hex}"></span>`, name: tx(c.name, l), sub: `<code dir="ltr">${c.hex.toUpperCase()}</code>`, kind: 'HEX', size: '—', action: `<button type="button" class="rs-act" data-copy="${c.hex.toUpperCase()}" data-done="${esc(t(l, 'copied'))}" aria-label="${esc(t(l, 'copy'))} ${c.hex.toUpperCase()}"><span class="cp" aria-hidden="true">${SVG.copy}${SVG.check}</span></button>` })).join('')
-        + f.files.map((x) => row({ thumb: fileThumb(x.name.split('.').pop()!.toUpperCase()), name: x.name, kind: x.name.split('.').pop()!.toUpperCase(), size: kb(l, x.data.length), action: act(assetUrl(id, `kit/colors.zip`), `${L.dl} colors.zip`) })).join('')
-      : f.files.map((x) => {
-        const ext = x.name.split('.').pop()!.toUpperCase();
-        const th = f.id === 'icons' ? `<span class="rs-ic1">${iconSvg(x.src!)}</span>` : `<span class="rs-img${f.id === 'logos' ? ' rs-logo' : ''}${f.id === 'logos' && /ink|midnight|umber/.test(x.name) ? ' rs-light' : ''}"><img src="${assetUrl(id, x.src!)}" alt="" loading="lazy"></span>`;
-        return row({ thumb: th, name: x.name, kind: ext, size: kb(l, x.data.length), action: act(assetUrl(id, x.src!), `${L.dl} ${x.name}`) });
-      }).join('');
-    return `<ul class="rs-list" data-rs-panel="${f.id}" data-rs-title="${esc(f.name[l])}" hidden>${rows}</ul>`;
+    const rows = f.files.map((x) => {
+      const ext = x.name.split('.').pop()!.toUpperCase(); const u = fileUrl(f.id, x);
+      const img = !!x.src && /\.(svg|jpe?g|png|webp)$/i.test(x.name);
+      const light = f.id === 'logos' && /ink|midnight|umber/.test(x.name);
+      const th = img ? `<span class="rs-tile rs-img${f.id === 'logos' || f.id === 'icons' ? ' rs-logo' : ''}${light ? ' rs-light' : ''}"><img src="${u}" alt="" loading="lazy"></span>` : fileThumb;
+      return row({ key: `${f.id}:${x.name}`, thumb: th, name: x.name, kind: ext, size: kb(l, x.data.length), added: date, action: act(u, `${L.dl} ${x.name}`), hit: hitLook(x.name), dl: u, dlName: `${id}-${f.id}/${x.name}`, dlType: 'file', look: `data-src="${esc(u)}" data-fname="${esc(x.name)}" data-fsize="${esc(kb(l, x.data.length))}"${img ? '' : ' data-text'}${light ? ' data-light' : ''}` });
+    }).join('');
+    return `<ul class="rs-list" data-rs-panel="${f.id}" data-rs-title="${esc(f.name[l])}" data-rs-all="${assetUrl(id, `kit/${f.id}.zip`)}" hidden>${rows}</ul>`;
   }).join('');
-  return `<div class="blk rs" data-rs data-view="list">
-    <div class="rs-bar"><h2 class="rs-title"><button type="button" class="rs-crumb0" data-rs-root>${fa ? 'منابع' : 'Resources'}</button><span class="rs-crumb" data-rs-crumb hidden><i>/</i><b></b></span></h2>
-      <div class="rs-tools"><div class="rs-views" role="group" aria-label="${fa ? 'نمایش' : 'View'}"><button type="button" data-rs-view="list" aria-pressed="true" aria-label="${fa ? 'فهرست' : 'List'}">${SVG.list}</button><button type="button" data-rs-view="grid" aria-pressed="false" aria-label="${fa ? 'شبکه' : 'Grid'}">${SVG.grid}</button></div>
-      <a class="rs-all" href="${assetUrl(id, 'brand-kit.zip')}" download>${iaDl()}${fa ? 'دانلود همه' : 'Download all'}</a></div></div>
-    <div class="rs-head" aria-hidden="true"><span>${L.name}</span><span>${L.kind}</span><span>${L.size}</span><span>${L.added}</span><span></span></div>
-    <ul class="rs-list" data-rs-panel="">${rootRows.join('')}${fontRows.join('')}${mdRows.join('')}</ul>${panels}
+  const prev = fa ? 'فایل قبلی' : 'Previous file'; const next = fa ? 'فایل بعدی' : 'Next file';
+  return `<div class="blk rs" data-rs data-view="list" data-brand="${id}" data-t-all="${esc(fa ? 'دانلود همه' : 'Download all')}" data-t-one="${esc(fa ? 'دانلود ۱ مورد' : 'Download 1 item')}" data-t-n="${esc(fa ? 'دانلود {n} مورد' : 'Download {n} items')}" data-t-of="${esc(fa ? '{i} از {n}' : '{i} of {n}')}" data-t-fonts="${esc(fa ? 'لینک فونت‌ها' : 'Font links')}" data-t-wait="${esc(fa ? 'در حال آماده‌سازی…' : 'Getting the files ready…')}">
+    <div class="rs-bar">
+      <div class="rs-titles"><nav class="rs-crumbs" data-rs-crumbs hidden><button type="button" data-rs-root>${fa ? 'منابع' : 'Resources'}</button></nav><h2 class="rs-title" data-rs-title-el>${fa ? 'منابع' : 'Resources'}</h2></div>
+      <div class="rs-tools"><div class="rs-views seg-slide" role="group" aria-label="${fa ? 'نمایش' : 'View'}"><button type="button" data-rs-view="list" aria-pressed="true" aria-label="${fa ? 'فهرست' : 'List'}">${SVG.list}</button><button type="button" data-rs-view="grid" aria-pressed="false" aria-label="${fa ? 'شبکه' : 'Grid'}">${SVG.grid}</button></div>
+        <button type="button" class="rs-btn rs-desel" data-rs-desel>${fa ? 'لغو انتخاب همه' : 'Deselect all'}</button>
+        <a class="rs-btn rs-all" href="${assetUrl(id, 'brand-kit.zip')}" data-root-all="${assetUrl(id, 'brand-kit.zip')}" download data-rs-dl>${iaDl()}<span data-rs-dl-label>${fa ? 'دانلود همه' : 'Download all'}</span></a></div></div>
+    <div class="rs-head"><button type="button" class="rs-ck" role="checkbox" aria-checked="false" data-rs-ckall aria-label="${fa ? 'انتخاب همه' : 'Select all'}">${CK}</button><div class="rs-hcols" aria-hidden="true"><span>${L.name}</span><span>${L.kind}</span><span>${L.size}</span><span>${L.added}</span><span></span></div></div>
+    <ul class="rs-list" data-rs-panel="" data-rs-all="${assetUrl(id, 'brand-kit.zip')}">${rootRows.join('')}${fontRows.join('')}${mdRow}</ul>${panels}
+    <div class="rs-view" data-rs-viewer hidden role="dialog" aria-modal="true">
+      <div class="rsv-top"><button type="button" class="ibtn" data-rsv-close aria-label="${esc(t(l, 'close'))}">${SVG.x}</button><div class="rsv-meta"><p><b data-rsv-name></b> <span data-rsv-ext></span></p><small data-rsv-info></small></div><a class="ibtn" data-rsv-dl download aria-label="${esc(L.dl)}">${iaDl()}</a></div>
+      <div class="rsv-stage" data-rsv-stage></div>
+      <button type="button" class="rsv-nav rsv-prev" data-rsv-step="-1" aria-label="${prev}">${ia(SVG.arrow, 'f', 'flip-b')}</button><button type="button" class="rsv-nav rsv-next" data-rsv-step="1" aria-label="${next}">${ia(SVG.arrow, 'f')}</button>
+    </div>
   </div>`;
 }
 

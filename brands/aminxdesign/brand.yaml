@@ -14,8 +14,8 @@ brand:
     en: "3D Artist & Visual Designer"
   languages: [fa, en]
   defaultLanguage: fa
-  version: "0.5"
-  updated: 2026-12-11            # همیشه ISO؛ موتور در fa شمسی نشان می‌دهد
+  version: "0.6"
+  updated: 2026-12-12            # همیشه ISO؛ موتور در fa شمسی نشان می‌دهد
   website: https://aminxdesign.com
   favicon: assets/logo/app-icon.svg
   mark: assets/logo/symbol-sand.svg       # نشانه‌ی کوچک کنار نام در سایدبار

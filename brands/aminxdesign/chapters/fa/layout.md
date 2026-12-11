@@ -5,11 +5,11 @@ title: چیدمان
 
 چیدمان روی یک گرید شش‌ستونه، حاشیه‌ی سخاوتمند و فضای خالی زیاد بنا شده. تصویر لبه‌به‌لبه می‌رود، متن داخل حاشیه می‌ماند و در فارسی همه‌چیز آینه می‌شود.
 
-## گرید در عمل {#formats}
+## گرید {#formats}
 
-چهار قالب پرکاربرد با گرید شش‌ستونه. قالب را از زبانه‌ها انتخاب کن و با دکمه‌ی گرید، ستون‌ها را روشن و خاموش کن.
+یک گرید شش‌ستونه برای همه‌ی قالب‌ها. ورق بزن تا ببینی لوگو، تیتر و تصویر کجای آن می‌نشینند.
 
-:::layout-grid{images="assets/photos/stone-steps.jpg, assets/photos/clay-sphere.jpg, assets/photos/umber-pebbles.jpg, assets/photos/dune-arches.jpg"}
+:::layout-grid{images="assets/photos/clay-sphere.jpg, assets/photos/stone-steps.jpg, assets/photos/dune-arches.jpg"}
 :::
 
 ## گرید وب {#grid}

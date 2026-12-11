@@ -3,8 +3,9 @@ import '../lib/fonts';
 import '../styles/engine.css';
 import '../styles/blocks.css';
 import type { Brand } from '../lib/brand';
-import { chapterList, fontSource, logoFile, themeHex, tx } from '../lib/brand';
+import { chapterList, fontSource, loadChapter, logoFile, themeHex, tx } from '../lib/brand';
 import { iaDl, iaNe, SVG } from '../lib/icons';
+import { kitFolders } from '../lib/kit';
 import { dirOf, formatDate, t, type Lang } from '../lib/i18n';
 import { themeVars } from '../lib/theme';
 import { assetUrl, chapterUrl, url } from '../lib/paths';
@@ -21,25 +22,29 @@ const nf = new Intl.NumberFormat(lang === 'fa' ? 'fa-IR' : 'en', { minimumIntege
 const fullTitle = `${title} — ${tx(b.brand.name, lang)}`;
 const mdFile = lang === 'fa' ? 'brand.fa.md' : 'brand.md';
 const mark = assetUrl(id, b.brand.mark ?? b.brand.favicon ?? b.tokens.logos[0].files.svg);
+const rsUrl = chapterUrl(id, lang, 'resources');
 const suggest = {
   g: { colors: t(lang, 'sgColors'), fonts: t(lang, 'sgFonts'), downloads: t(lang, 'sgDownloads'), sections: t(lang, 'sgSections'), guide: t(lang, 'sgGuide') },
-  colors: b.tokens.colors.map((c) => ({ n: tx(c.name, lang), hex: c.hex.toUpperCase(), u: chapterUrl(id, lang, 'color') + '#palette' })),
-  fonts: b.tokens.fonts.map((f) => ({ n: f.family, css: `'${f.cssFamily}', ${f.fallback ?? 'sans-serif'}`, s: f.script === 'arabic' ? 'اب' : 'Aa', u: chapterUrl(id, lang, 'typography') + '#families' })),
+  colors: b.tokens.colors.map((c) => ({ n: tx(c.name, lang), hex: c.hex.toUpperCase(), u: chapterUrl(id, lang, 'color') + '#palette', r: c.role ?? 'brand' })),
+  fonts: b.tokens.fonts.map((f) => ({ n: f.family, css: `'${f.cssFamily}', ${f.fallback ?? 'sans-serif'}`, s: f.script === 'arabic' ? 'اب' : 'Aa', u: chapterUrl(id, lang, 'typography') + '#families', c: titleOf('typography') })),
   downloads: [
-    { n: t(lang, 'brandKit'), e: 'ZIP', u: url(`${id}/brand-kit.zip`) },
-    ...b.tokens.logos.map((lg) => ({ n: tx(lg.name, lang), e: 'SVG', u: assetUrl(id, lg.files.svg) })),
-    { n: mdFile, e: 'MD', u: url(`${id}/${mdFile}`) },
+    ...kitFolders(b).map((f) => ({ n: f.name[lang], u: `${rsUrl}?f=${f.id}`, c: titleOf('resources') })),
+    ...b.tokens.fonts.map((f) => ({ n: f.family, u: fontSource(f).url, c: titleOf('resources'), x: 1 })),
+    { n: lang === 'fa' ? 'فایل برند برای هوش مصنوعی' : 'Brand file for AI', u: url(`${id}/${mdFile}`), c: titleOf('resources') },
   ],
 };
 const essLogos = b.tokens.logos.filter((l) => l.pattern);
 const curTitle = chapter ? titleOf(chapter) : t(lang, 'guide');
+// بخش‌های هر فصل برای آکاردئون سایدبار موبایل (Joisti)
+const secsOf = (c: string) => c === chapter ? sections : [...(loadChapter(id, c, lang)?.body ?? '').matchAll(/^##\s+(.+?)\s*\{#([\w-]+)\}\s*$/gm)].map((m) => ({ id: m[2], title: m[1].replace(/[*_`]/g, '') }));
+const showIn = (x: string) => lang === 'fa' ? `نمایش بخش‌های ${x}` : `Show what is in ${x}`;
 const icon = {
   search: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>',
   side: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg>',
   dl: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>',
   copy: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>',
   close: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
-  menu: '<svg class="i-open" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg>',
+  menu: '<svg class="i-open" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 8.6h9M10.5 12h6M7.5 15.4h9"/></svg>',
   close2: '<svg class="i-close" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
 };
 ---
@@ -73,58 +78,61 @@ const icon = {
         <div class="part">
           {tx(p.title, lang) && <p class="part-title">{tx(p.title, lang)}</p>}
           <ol>
-            {p.chapters.filter((c) => b.chapters.includes(c)).map((c) => (
-              <li class:list={[{ current: c === chapter }]}>
-                <a class="ch-link" href={chapterUrl(id, lang, c)} aria-current={c === chapter ? 'page' : undefined}><span class="n">{nf.format(indexOf(c))}</span><span>{titleOf(c)}</span></a>
-                {c === chapter && sections.length > 0 && (
-                  <ol class="sub">{sections.map((s) => <li><a href={`#${s.id}`} data-spy={s.id}>{s.title}</a></li>)}</ol>
+            {p.chapters.filter((c) => b.chapters.includes(c)).map((c) => { const ss = secsOf(c); const cur = c === chapter; return (
+              <li class:list={[{ current: cur, open: cur && ss.length > 0 }]}>
+                <div class="ch-row">
+                  <a class="ch-link" href={chapterUrl(id, lang, c)} aria-current={cur ? 'page' : undefined}><span class="n">{nf.format(indexOf(c))}</span><span class="tt">{titleOf(c)}</span></a>
+                  {ss.length > 0 && <button type="button" class="ch-more" data-ch-more aria-expanded={cur ? 'true' : 'false'} aria-controls={`sub-${c}`} aria-label={showIn(titleOf(c))}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg></button>}
+                </div>
+                {ss.length > 0 && (
+                  <div class="sub-wrap" id={`sub-${c}`} inert={!cur}><ol class="sub">{ss.map((x) => <li><a href={cur ? `#${x.id}` : `${chapterUrl(id, lang, c)}#${x.id}`} data-spy={cur ? x.id : undefined}>{x.title}</a></li>)}</ol></div>
                 )}
               </li>
-            ))}
+            ); })}
           </ol>
         </div>
       ))}
     </nav>
     <div class="side-foot">
       <a class="btn btn-kit" href={url(`${id}/brand-kit.zip`)} download><Fragment set:html={iaDl()} />{t(lang, 'brandKit')}</a>
-      <p class="side-links"><a href={chapterUrl(id, other, chapter)} hreflang={other} lang={other} data-lang-switch>{t(lang, 'switchLang')}</a><span aria-hidden="true">·</span><a href={url(`${id}/${mdFile}`)}>{t(lang, 'forAI')} <span dir="ltr">{mdFile}</span></a></p>
+      <p class="side-links"><a href={chapterUrl(id, other, chapter)} hreflang={other} lang={other} data-lang-switch>{t(lang, 'switchLang')}</a></p>
       <p class="side-date">{t(lang, 'updated')} {formatDate(lang, String(b.brand.updated))}</p>
     </div>
   </aside>
 
-  <button type="button" class="side-show" data-side-toggle aria-label={`${t(lang, 'showSide')} — ${curTitle}`}><Fragment set:html={icon.side} /><span>{tx(b.brand.name, lang)}</span><span class="sep" aria-hidden="true">/</span><span class="cur">{curTitle}</span></button>
+  <button type="button" class="side-show" data-side-toggle aria-label={`${t(lang, 'showSide')} — ${curTitle}`}><img class="side-show-mark" src={mark} alt="" /><span class="brand-n">{tx(b.brand.name, lang)}</span><span class="sep" aria-hidden="true">/</span><span class="cur">{curTitle}</span></button>
   <button type="button" class="menu-fab" data-side-open aria-controls="sidebar" aria-expanded="false" aria-label={t(lang, 'showSide')}><Fragment set:html={icon.menu} /><Fragment set:html={icon.close2} /></button>
 
   <main id="main" tabindex="-1"><slot /></main>
 
   <button type="button" class="ess-tab" data-ess-open aria-controls="essentials" aria-expanded="false"><span>{t(lang, 'essentials')}</span></button>
-  <aside class="ess" id="essentials" aria-label={t(lang, 'essentials')} inert>
-    <section class="ess-sec"><h3>{t(lang, 'logos')}</h3>
+  <aside class="ess" id="essentials" aria-label={t(lang, 'essentials')} tabindex="-1" inert data-done={`${t(lang, 'copied')}`}>
+    <section class="ess-sec"><div class="ess-h"><h3>{t(lang, 'logos')}</h3><span class="ess-info" aria-live="polite"></span></div>
       <div class="ess-logos">{essLogos.map((g) => { const v = g.variants?.find((x) => x.color === 'sand') ?? g.variants?.[0]; const f = assetUrl(id, logoFile(g, v?.color)); return (
-        <div class="ess-logo"><img src={f} alt={tx(g.name, lang)} />
-          <span class="ess-actions"><button type="button" class="ess-act" data-copy-svg={f} data-done={t(lang, 'copied')} aria-label={`${t(lang, 'copy')} SVG — ${tx(g.name, lang)}`} set:html={SVG.copy} /><a class="ess-act" href={f} download aria-label={`${t(lang, 'download')} ${tx(g.name, lang)}`} set:html={iaDl()} /></span></div>
+        <div class="ess-logo"><button type="button" class="ess-lcopy" data-copy-svg={f} data-info={`${tx(g.name, lang)} · ${t(lang, 'copy')} SVG`} aria-label={`${t(lang, 'copy')} SVG — ${tx(g.name, lang)}`}><img src={f} alt="" /></button>
+          <a class="ess-ldl" href={f} download data-info={`${tx(g.name, lang)} · ${t(lang, 'download')} SVG`} aria-label={`${t(lang, 'download')} ${tx(g.name, lang)}`} set:html={iaDl()} /></div>
       ); })}</div></section>
-    <section class="ess-sec"><h3>{t(lang, 'colors')}</h3>
+    <section class="ess-sec"><div class="ess-h"><h3>{t(lang, 'colors')}</h3><span class="ess-info" aria-live="polite"></span></div>
       <div class="ess-colors">{b.tokens.colors.map((c) => (
-        <button type="button" class="ess-color" data-copy={c.hex.toUpperCase()} data-done={t(lang, 'copied')} style={`--sw:${c.hex}`} aria-label={`${t(lang, 'copy')} ${tx(c.name, lang)} ${c.hex.toUpperCase()}`}><span class="ess-tip"><b>{tx(c.name, lang)}</b> <code dir="ltr">{c.hex.toUpperCase()}</code></span></button>
+        <button type="button" class="ess-color" data-copy={c.hex.toUpperCase()} data-info={`${tx(c.name, lang)}|${c.hex.toUpperCase()}`} style={`--sw:${c.hex}`} aria-label={`${t(lang, 'copy')} ${tx(c.name, lang)} ${c.hex.toUpperCase()}`}></button>
       ))}</div></section>
-    <section class="ess-sec"><h3>{t(lang, 'fonts')}</h3>
+    <section class="ess-sec"><div class="ess-h"><h3>{t(lang, 'fonts')}</h3><span class="ess-info" aria-live="polite"></span></div>
       <ul class="ess-fonts">{b.tokens.fonts.map((f) => { const src = fontSource(f); return (
-        <li><button type="button" class="ess-font" data-copy={f.family} data-done={t(lang, 'copied')} dir="ltr" aria-label={`${t(lang, 'copy')} ${f.family}`}>{f.family}</button>{src.url && <a class="ess-src" href={src.url} target="_blank" rel="noopener" dir="ltr">{src.name} <Fragment set:html={iaNe()} /></a>}</li>
+        <li><button type="button" class="ess-font" data-copy={f.family} data-info={lang === 'fa' ? 'کپی نام' : 'Copy the name'} dir="ltr" aria-label={`${t(lang, 'copy')} ${f.family}`}>{f.family}</button>{src.url && <a class="ess-src" href={src.url} target="_blank" rel="noopener" dir="ltr">{src.name} <Fragment set:html={iaNe()} /></a>}</li>
       ); })}</ul></section>
     <a class="btn btn-kit" href={url(`${id}/brand-kit.zip`)} download><Fragment set:html={iaDl()} />{t(lang, 'brandKit')}</a>
   </aside>
 
   <div class="search" data-search hidden role="dialog" aria-modal="true" aria-label={t(lang, 'search')}>
-    <div class="search-box">
-      <label class="search-field"><Fragment set:html={icon.search} /><input type="search" placeholder={t(lang, 'searchPh')} data-search-input autocomplete="off" /><kbd>Esc</kbd></label>
-      <ol class="search-results" data-search-results data-empty={t(lang, 'noResults')}></ol>
+    <div class="search-box" data-search-box>
+      <label class="search-field"><Fragment set:html={icon.search} /><input type="search" placeholder={t(lang, 'search')} data-search-input autocomplete="off" spellcheck="false" /><button type="button" class="search-x" data-search-close aria-label={t(lang, 'close')} set:html={icon.close} /></label>
+      <div class="search-scroll" data-search-scroll><ol class="search-results" data-search-results data-empty={t(lang, 'noResults')}></ol></div>
       <script type="application/json" data-search-suggest set:html={JSON.stringify(suggest).replace(/</g, '\\u003c')} />
     </div>
   </div>
 
   <div class="lightbox" data-lightbox hidden><button type="button" class="ibtn lb-close" data-lb-close aria-label={t(lang, 'close')} set:html={icon.close} /><img alt="" /></div>
-  <div class="scrim" data-scrim hidden></div>
+  <div class="scrim" data-scrim></div>
 
   <a class="ai-badge" href={url(`${id}/${mdFile}`)} aria-label={`${t(lang, 'forAI')} — ${mdFile}`}>
     <svg viewBox="0 0 100 100" aria-hidden="true"><defs><path id="ai-c" d="M50 50m-36 0a36 36 0 1 1 72 0a36 36 0 1 1-72 0" /></defs><text><textPath href="#ai-c">{t(lang, 'made')} · </textPath></text></svg>

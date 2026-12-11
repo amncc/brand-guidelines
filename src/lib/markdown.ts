@@ -47,15 +47,42 @@ export function renderChapter(b: Brand, lang: Lang, body: string): Rendered {
       if (WRAP_BLOCKS.includes(name)) {
         const cls = ['blk', name];
         const props: Record<string, any> = { className: cls };
-        if (name === 'do-dont') {
-          visit(n, 'listItem', (li: any) => {
-            const p = li.children[0]; const first = p?.children?.[0];
-            if (first?.type === 'text') {
-              const m = first.value.match(/^\s*(درست|غلط|Do|Don['’]t)\s*[:：]\s*/i);
-              if (m) { first.value = first.value.slice(m[0].length); const ok = /^(درست|do)$/i.test(m[1]);
-                li.data = { hProperties: { className: [ok ? 'do' : 'dont'], 'data-label': ok ? t(lang, 'do') : t(lang, 'dont') } }; }
+        // بایدها و نبایدها به سبک Joisti: گروه‌ها در دو ستون؛ «درست» با خط روشن، «غلط» کم‌رنگ و خط‌خورده
+        if (name === 'do-dont' || name === 'rules') {
+          const el = (tag: string, cls: string[] | null, children: any[]) => ({ type: 'ddNode', data: { hName: tag, hProperties: cls ? { className: cls } : {} }, children });
+          const item = (ok: boolean, label: string, kids: any[]) => el('div', ['dd-i', ok ? 'dd-do' : 'dd-dont'], [el('span', ['dd-k'], [{ type: 'text', value: label }]), el('p', null, kids)]);
+          const groups: any[] = [];
+          if (name === 'rules') {
+            const table = n.children.find((c: any) => c.type === 'table');
+            if (table) {
+              const [head, ...rows] = table.children;
+              const lab = (k: number, fb: string) => plainText(head.children[k] ?? { children: [] }).trim() || fb;
+              const lDo = lab(1, t(lang, 'do')); const lDont = lab(2, t(lang, 'dont'));
+              for (const r of rows) {
+                const [c0, c1, c2] = r.children;
+                const kids = [] as any[];
+                if (c0 && plainText(c0).trim()) kids.push(el('p', ['dd-t'], c0.children));
+                if (c1) kids.push(item(true, lDo, c1.children));
+                if (c2) kids.push(item(false, lDont, c2.children));
+                groups.push(el('div', ['dd-g'], kids));
+              }
             }
-          });
+          } else {
+            let cur: any[] = [];
+            visit(n, 'listItem', (li: any) => {
+              const p = li.children[0]; const first = p?.children?.[0];
+              if (first?.type !== 'text') return;
+              const m = first.value.match(/^\s*(درست|غلط|Do|Don['’]t)\s*[:：]\s*/i);
+              if (!m) return;
+              first.value = first.value.slice(m[0].length);
+              const ok = /^(درست|do)$/i.test(m[1]);
+              if (ok && cur.length) { groups.push(el('div', ['dd-g'], cur)); cur = []; }
+              cur.push(item(ok, t(lang, ok ? 'do' : 'dont'), p.children));
+              if (!ok) { groups.push(el('div', ['dd-g'], cur)); cur = []; }
+            });
+            if (cur.length) groups.push(el('div', ['dd-g'], cur));
+          }
+          if (groups.length) { n.children = [el('div', ['dd-grid', ...(groups.length === 1 ? ['dd-one'] : [])], groups)]; props.className = ['blk', 'dd']; }
         }
         if (name === 'spectrum') {
           const v = Math.max(0, Math.min(1, parseFloat(a.value ?? '0.5')));

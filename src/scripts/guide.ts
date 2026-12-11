@@ -26,7 +26,7 @@ async function copyText(s: string) {
 }
 function flash(btn: HTMLElement) {
   btn.classList.add('done');
-  const tgt = $('.tile-copy, .ess-tip', btn) ?? (btn.matches('.chip, .btn') && !btn.querySelector('svg') ? btn : null);
+  const tgt = $('.tile-copy', btn) ?? (btn.matches('.chip, .btn') && !btn.querySelector('svg') ? btn : null);
   const prev = tgt?.textContent;
   if (tgt && btn.dataset.done) tgt.textContent = btn.dataset.done;
   setTimeout(() => { btn.classList.remove('done'); if (tgt && prev != null) tgt.textContent = prev; }, 1400);
@@ -36,8 +36,51 @@ document.addEventListener('click', async (ev) => {
   if (!btn) return;
   let value = btn.dataset.copy ?? '';
   if (btn.dataset.copySvg) value = await fetch(btn.dataset.copySvg).then((r) => r.text()).catch(() => btn.dataset.copySvg!);
-  if (await copyText(value)) flash(btn);
+  if (await copyText(value)) { flash(btn); if (btn.closest('.ess')) essCopied(btn); }
 });
+
+// ───────── Essentials (Joisti): اطلاعات هر مورد روی خط عنوان همان بخش ─────────
+const essEl = $('#essentials');
+const essHold = new WeakMap<Element, number>();
+function essSet(sec: Element | null, html: string) {
+  const inf = sec && $('.ess-info', sec); if (!inf) return;
+  if (inf.innerHTML === html && inf.classList.contains('on') === !!html) return;
+  if (!html) { inf.classList.remove('on'); return; }
+  inf.classList.remove('on'); void inf.offsetWidth; inf.innerHTML = html; inf.classList.add('on');
+}
+function essHtml(el: HTMLElement) {
+  const v = el.dataset.info ?? ''; const [n, hex] = v.split('|');
+  return hex ? `<b>${escHtml(n)}</b> <bdi dir="ltr">${escHtml(hex)}</bdi>` : escHtml(v);
+}
+function essCopied(btn: HTMLElement) {
+  const sec = btn.closest('.ess-sec'); if (!sec) return;
+  essSet(sec, `<span class="ok">${SVG_CHECK}</span>${escHtml(essEl?.dataset.done ?? '')}`);
+  essHold.set(sec, Date.now() + 1400);
+  setTimeout(() => { if ((essHold.get(sec) ?? 0) <= Date.now()) { const h = sec.querySelector<HTMLElement>('[data-info]:hover'); essSet(sec, h ? essHtml(h) : ''); } }, 1450);
+}
+const SVG_CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
+if (essEl) {
+  const enter = (e: Event) => { const el = (e.target as Element).closest<HTMLElement>('[data-info]'); if (!el) return; const sec = el.closest('.ess-sec'); if ((essHold.get(sec!) ?? 0) > Date.now()) return; essSet(sec, essHtml(el)); };
+  const leave = (e: Event) => { const el = (e.target as Element).closest<HTMLElement>('[data-info]'); if (!el) return; const to = (e as PointerEvent).relatedTarget as Element | null; if (to && el.contains(to)) return; const sec = el.closest('.ess-sec'); if ((essHold.get(sec!) ?? 0) > Date.now()) return; const next = to?.closest?.('[data-info]'); if (!next || next.closest('.ess-sec') !== sec) essSet(sec, ''); };
+  essEl.addEventListener('pointerover', enter); essEl.addEventListener('focusin', enter);
+  essEl.addEventListener('pointerout', leave); essEl.addEventListener('focusout', leave);
+}
+
+// ───────── نشانگر لغزان سگمنت‌ها: انتخاب با حرکت نرم جابه‌جا می‌شود (Joisti) ─────────
+function segIndicator(seg: HTMLElement) {
+  if (seg.querySelector(':scope > .seg-ind')) return;
+  const ind = document.createElement('i'); ind.className = 'seg-ind'; ind.setAttribute('aria-hidden', 'true'); seg.prepend(ind); seg.classList.add('has-ind');
+  const place = () => {
+    const act = seg.querySelector<HTMLElement>(':scope > [aria-pressed="true"], :scope > [aria-selected="true"]');
+    if (!act || !act.offsetWidth) { ind.style.opacity = '0'; return; }
+    ind.style.opacity = '1'; ind.style.width = `${act.offsetWidth}px`; ind.style.height = `${act.offsetHeight}px`;
+    ind.style.transform = `translate(${act.offsetLeft}px, ${act.offsetTop}px)`;
+  };
+  place(); requestAnimationFrame(() => requestAnimationFrame(() => seg.classList.add('ind-ready')));
+  new MutationObserver(place).observe(seg, { subtree: true, attributes: true, attributeFilter: ['aria-pressed', 'aria-selected'] });
+  new ResizeObserver(place).observe(seg);
+}
+$$('.seg, .rs-views, .mk-aspect').forEach(segIndicator);
 
 // ───────── سوییچ HEX/RGB/CMYK ─────────
 $$('[data-palette]').forEach((p) => {
@@ -58,7 +101,9 @@ $$('[data-tabs]').forEach((box) => {
   const panels = $$('[data-tab-panel]', box).filter((p) => p.closest('[data-tabs]') === box);
   tabs.forEach((tab) => tab.addEventListener('click', () => {
     tabs.forEach((x) => x.setAttribute('aria-selected', String(x === tab)));
-    panels.forEach((p) => (p.hidden = p.dataset.tabPanel !== tab.dataset.tab));
+    if (box.hasAttribute('data-fade')) panels.forEach((p) => { const off = p.dataset.tabPanel !== tab.dataset.tab; p.classList.toggle('off', off); p.inert = off; });
+    else panels.forEach((p) => (p.hidden = p.dataset.tabPanel !== tab.dataset.tab));
+    if (tab.dataset.fg) box.style.setProperty('--lc-fg', tab.dataset.fg);
     paintDithers(box);
   }));
 });
@@ -98,45 +143,220 @@ $$('[data-tester]').forEach((t) => {
 
 // ───────── برچسب کنار نشانگر موس (Joisti: «Get it on Google Fonts») ─────────
 const cue = document.createElement('div'); cue.className = 'cursor-cue'; cue.setAttribute('aria-hidden', 'true'); document.body.append(cue);
-let cueOn: HTMLElement | null = null;
+let cueOn: HTMLElement | null = null; let cx = 0, cy = 0, tx = 0, ty = 0, cueRaf = 0;
+// برچسب شیشه‌ای با تأخیر نرم دنبال نشانگر می‌آید (lerp)، نه چسبیده و خشک
+const cueTick = () => {
+  cx += (tx - cx) * 0.2; cy += (ty - cy) * 0.2;
+  cue.style.transform = `translate3d(${cx.toFixed(1)}px, ${cy.toFixed(1)}px, 0)`;
+  cueRaf = Math.abs(tx - cx) + Math.abs(ty - cy) > 0.3 || cueOn ? requestAnimationFrame(cueTick) : 0;
+};
 document.addEventListener('pointermove', (e) => {
   if (e.pointerType !== 'mouse') return;
   const el = (e.target as Element).closest<HTMLElement>('[data-cursor]');
-  if (el !== cueOn) { cueOn = el; cue.classList.toggle('on', !!el); if (el) cue.innerHTML = `<span>${el.dataset.cursor}</span><span class="ia ia-ne"><svg viewBox="0 0 24 24"><path d="M7 17 17 7M8.5 7H17v8.5"/></svg></span>`; }
-  if (el) cue.style.transform = `translate(${e.clientX + 14}px, ${e.clientY + 16}px)`;
+  tx = e.clientX + 16; ty = e.clientY + 18;
+  if (el !== cueOn) {
+    if (el && !cueOn) { cx = tx; cy = ty + 6; }
+    cueOn = el; cue.classList.toggle('on', !!el);
+    if (el) cue.innerHTML = `<span>${el.dataset.cursor}</span>`;
+  }
+  if (!cueRaf && (el || cue.classList.contains('on'))) cueRaf = requestAnimationFrame(cueTick);
 }, { passive: true });
 document.addEventListener('pointerleave', () => { cueOn = null; cue.classList.remove('on'); });
 
-// ───────── دموهای حرکت: لوپ CSS فقط وقتی دیده می‌شوند اجرا می‌شود ─────────
-$$('[data-md]').forEach((m) => {
-  if (reduced) return;
-  new IntersectionObserver((es) => m.classList.toggle('run', es[0].isIntersecting), { threshold: .15 }).observe(m);
+// ───────── منحنی برند: نقطه دقیقاً روی منحنی (حل بزیه با نیوتن)، با خط زمان عمودی ─────────
+function bezierAt(x1: number, y1: number, x2: number, y2: number) {
+  const cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx; const cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by;
+  const sx = (t: number) => ((ax * t + bx) * t + cx) * t; const sy = (t: number) => ((ay * t + by) * t + cy) * t; const dx = (t: number) => (3 * ax * t + 2 * bx) * t + cx;
+  return (x: number) => { let t = x; for (let i = 0; i < 8; i++) { const e = sx(t) - x; const d = dx(t); if (Math.abs(e) < 1e-5 || !d) break; t -= e / d; } t = Math.min(1, Math.max(0, t)); return sy(t); };
+}
+$$<HTMLElement>('.easing[data-bezier]').forEach((el) => {
+  const [x1, y1, x2, y2] = el.dataset.bezier!.split(',').map(Number); const f = bezierAt(x1, y1, x2, y2);
+  const dot = $('.ease-dot', el); const guide = $('.ease-guide', el); if (!dot || reduced) return;
+  // چرخه: مکث در شروع، حرکت روی منحنی، مکث در پایان، محو و برگشت
+  const T = 3600, A = 500, M = 1500, H = 900; let vis = false, t0 = 0;
+  new IntersectionObserver((es) => { vis = es[0].isIntersecting; if (vis) { t0 = performance.now(); requestAnimationFrame(loop); } }, { threshold: .2 }).observe(el);
+  function loop(now: number) {
+    if (!vis) { dot!.classList.remove('on'); guide?.classList.remove('on'); return; }
+    const t = (now - t0) % T; const p = t < A ? 0 : t < A + M ? (t - A) / M : 1;
+    const y = f(p);
+    dot!.style.left = `${p * 100}%`; dot!.style.top = `${(1 - y) * 100}%`;
+    if (guide) guide.style.left = `${p * 100}%`;
+    const on = t > 120 && t < A + M + H; dot!.classList.toggle('on', on); guide?.classList.toggle('on', on && p > 0 && p < 1);
+    requestAnimationFrame(loop);
+  }
 });
 
-// ───────── منابع: فهرست/شبکه و باز کردن پوشه (?f=) ─────────
+// ───────── دموهای حرکت: نشانگر با اسکریپت، مرکز واقعی هر هدف را اندازه می‌گیرد ─────────
+type Step = [string, ...any[]];
+const SCRIPTS: Record<string, Step[]> = {
+  button: [['move', 'btn', .62, .5, 1000], ['add', 'hov'], ['wait', 600], ['press'], ['add', 'prs'], ['wait', 170], ['rm', 'prs'], ['wait', 1100], ['out', 900], ['rm', 'hov'], ['wait', 900]],
+  toggle: [['move', 'tg', .5, .5, 1000], ['wait', 250], ['press'], ['add', 'on'], ['wait', 1500], ['press'], ['rm', 'on'], ['wait', 700], ['out', 900], ['wait', 700]],
+  carousel: [['move', 'next', .5, .5, 1000], ['hv', 'next'], ['wait', 200], ['press', 'next'], ['ci', 1], ['wait', 1200], ['press', 'next'], ['ci', 2], ['wait', 1100], ['unhv', 'next'], ['move', 'd0', .5, .5, 800], ['wait', 200], ['press'], ['ci', 0], ['wait', 900], ['out', 900], ['wait', 600]],
+  menu: [['move', 'mb', .5, .5, 1000], ['wait', 150], ['press', 'mb'], ['add', 'open'], ['wait', 700], ['move', 'm2', .45, .5, 650], ['hv', 'm2'], ['wait', 500], ['press'], ['wait', 250], ['rm', 'open'], ['unhv', 'm2'], ['wait', 500], ['out', 900], ['wait', 700]],
+  tooltip: [['move', 'ib', .5, .5, 1000], ['hv', 'ib'], ['wait', 450], ['add', 'tip'], ['wait', 1700], ['out', 800], ['unhv', 'ib'], ['rm', 'tip'], ['wait', 900]],
+  modal: [['move', 'open', .5, .5, 1000], ['hv', 'open'], ['wait', 200], ['press', 'open'], ['add', 'open'], ['unhv', 'open'], ['wait', 1100], ['move', 'x', .5, .5, 850], ['hv', 'x'], ['wait', 250], ['press', 'x'], ['rm', 'open'], ['unhv', 'x'], ['wait', 600], ['out', 900], ['wait', 700]],
+};
+$$('[data-md]').forEach((m) => {
+  let vis = false; const wake: (() => void)[] = [];
+  new IntersectionObserver((es) => { vis = es[0].isIntersecting; m.classList.toggle('run', vis && !reduced); if (vis) wake.splice(0).forEach((fn) => fn()); }, { threshold: .15 }).observe(m);
+  if (reduced) return;
+  const whenVisible = () => (vis ? Promise.resolve() : new Promise<void>((r) => wake.push(r)));
+  const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  $$<HTMLElement>('[data-md-script]', m).forEach(async (fig) => {
+    const steps = SCRIPTS[fig.dataset.mdScript!]; if (!steps) return;
+    const stage = $('.md-stage', fig)!; const cur = $('.md-cur', stage)!;
+    const T = (k: string) => $(`[data-t="${k}"]`, stage)!;
+    const setPos = (x: number, y: number, ms: number) => { cur.style.setProperty('--mv', `${ms}ms`); cur.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`; };
+    const outPt = () => { const w = stage.clientWidth, h = stage.clientHeight; return [RTL ? w * .14 : w * .86, h * 1.08] as const; };
+    // fx از «شروع خط» حساب می‌شود؛ در RTL قرینه
+    const target = (k: string, fx: number, fy: number) => { const r = T(k).getBoundingClientRect(), s = stage.getBoundingClientRect(); const sc = s.width / stage.offsetWidth || 1; return [(r.left - s.left + r.width * (RTL ? 1 - fx : fx)) / sc - stage.clientLeft, (r.top - s.top + r.height * fy) / sc - stage.clientTop] as const; };
+    { const [x, y] = outPt(); setPos(x, y, 0); }
+    await sleep(Math.random() * 600);
+    for (;;) {
+      await whenVisible();
+      { const [x, y] = outPt(); setPos(x, y, 0); }
+      stage.className = 'md-stage'; stage.style.removeProperty('--ci'); $$('.md-dots i', stage).forEach((d, i) => d.classList.toggle('on', i === 0));
+      await sleep(400);
+      for (const [op, a1, a2, a3, a4] of steps) {
+        if (op === 'move') { cur.classList.add('show'); const [x, y] = target(a1, a2, a3); setPos(x, y, a4); await sleep(a4); }
+        else if (op === 'out') { const [x, y] = outPt(); setPos(x, y, a1); cur.classList.remove('show'); await sleep(a1); }
+        else if (op === 'wait') await sleep(a1);
+        else if (op === 'add') stage.classList.add(a1);
+        else if (op === 'rm') stage.classList.remove(a1);
+        else if (op === 'hv') T(a1).classList.add('hv');
+        else if (op === 'unhv') T(a1).classList.remove('hv');
+        else if (op === 'ci') { stage.style.setProperty('--ci', String(a1)); $$('.md-dots i', stage).forEach((d, i) => d.classList.toggle('on', i === a1)); }
+        else if (op === 'press') {
+          cur.classList.add('down'); cur.classList.remove('ring'); void cur.offsetWidth; cur.classList.add('ring');
+          if (a1) T(a1).classList.add('pr');
+          await sleep(150); cur.classList.remove('down'); if (a1) T(a1).classList.remove('pr');
+        }
+      }
+    }
+  });
+});
+
+// ───────── منابع (Joisti): فهرست/شبکه، پوشه‌ها (?f=)، تیک انتخاب و دانلود موارد انتخابی، نمایشگر فایل ─────────
 $$('[data-rs]').forEach((r) => {
-  const panels = $$<HTMLElement>('[data-rs-panel]', r); const crumb = $('[data-rs-crumb]', r)!;
+  const panels = $$<HTMLElement>('[data-rs-panel]', r);
+  const crumbs = $('[data-rs-crumbs]', r)!; const titleEl = $('[data-rs-title-el]', r)!; const rootTitle = titleEl.textContent ?? '';
+  const dlBtn = $<HTMLAnchorElement>('[data-rs-dl]', r)!; const dlLabel = $('[data-rs-dl-label]', r)!; const ckAll = $<HTMLButtonElement>('[data-rs-ckall]', r)!;
+  const T = (k: string, n = 0, i = 0) => (r.dataset[k] ?? '').replace('{n}', LANG === 'fa' ? n.toLocaleString('fa-IR') : String(n)).replace('{i}', LANG === 'fa' ? i.toLocaleString('fa-IR') : String(i));
+  let cur = panels[0];
+  const rows = () => $$<HTMLElement>(':scope > .rs-row', cur);
+  const selected = () => rows().filter((x) => x.classList.contains('sel'));
+  const sync = () => {
+    const n = selected().length, all = rows().length;
+    r.classList.toggle('has-sel', n > 0);
+    ckAll.setAttribute('aria-checked', n === 0 ? 'false' : n === all ? 'true' : 'mixed');
+    dlLabel.textContent = n === 0 ? T('tAll') : n === 1 ? T('tOne') : T('tN', n);
+    dlBtn.href = n ? '#' : cur.dataset.rsAll!;
+    if (n) dlBtn.removeAttribute('download'); else dlBtn.setAttribute('download', '');
+  };
+  const setSel = (row: HTMLElement, on: boolean) => { row.classList.toggle('sel', on); $('.rs-ck', row)!.setAttribute('aria-checked', String(on)); };
+  r.addEventListener('click', (e) => {
+    const ck = (e.target as Element).closest<HTMLElement>('.rs-ck');
+    if (!ck) return;
+    if (ck === ckAll) { const on = selected().length === 0; rows().forEach((x) => setSel(x, on)); }
+    else { const row = ck.closest<HTMLElement>('.rs-row')!; setSel(row, !row.classList.contains('sel')); }
+    sync();
+  });
+  $('[data-rs-desel]', r)!.addEventListener('click', () => { rows().forEach((x) => setSel(x, false)); sync(); });
+  // نمای فهرست/شبکه
   const setView = (v: string) => { r.dataset.view = v; $$('[data-rs-view]', r).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.rsView === v))); try { localStorage.setItem('rs-view', v); } catch {} };
-  $$<HTMLButtonElement>('[data-rs-view]', r).forEach((b) => b.addEventListener('click', () => setView(b.dataset.rsView!)));
+  $$<HTMLButtonElement>('[data-rs-view]', r).forEach((b) => b.addEventListener('click', () => { if (r.dataset.view === b.dataset.rsView) return; setView(b.dataset.rsView!); cur.classList.remove('swap'); void cur.offsetWidth; cur.classList.add('swap'); }));
   try { const v = localStorage.getItem('rs-view'); if (v) setView(v); } catch {}
+  // پوشه‌ها
   const open = (f: string, push = true) => {
+    rows().forEach((x) => setSel(x, false));
     const p = panels.find((x) => x.dataset.rsPanel === f) ?? panels[0];
-    panels.forEach((x) => (x.hidden = x !== p));
-    const name = p.dataset.rsTitle; crumb.hidden = !name; $('b', crumb)!.textContent = name ?? '';
+    panels.forEach((x) => (x.hidden = x !== p)); cur = p;
+    const name = p.dataset.rsTitle;
+    crumbs.hidden = !name; titleEl.textContent = name ?? rootTitle;
     if (name) r.dataset.folder = p.dataset.rsPanel; else delete r.dataset.folder;
     if (push) { const u = new URL(location.href); if (name) u.searchParams.set('f', p.dataset.rsPanel!); else u.searchParams.delete('f'); history.replaceState(null, '', u); }
-    p.classList.remove('in'); void p.offsetWidth; p.classList.add('stagger', 'in');
+    p.classList.remove('swap'); void p.offsetWidth; p.classList.add('swap');
+    sync();
   };
-  $$<HTMLElement>('.rs-list', r).forEach((ul) => Array.from(ul.children).forEach((li, i) => (li as HTMLElement).style.setProperty('--i', String(Math.min(i, 12)))));
-  r.addEventListener('click', (e) => { const b = (e.target as Element).closest<HTMLElement>('[data-rs-open]'); if (b) { open(b.dataset.rsOpen!); r.scrollIntoView({ block: 'start' }); } });
+  r.addEventListener('click', (e) => { const b = (e.target as Element).closest<HTMLElement>('[data-rs-open]'); if (b) { open(b.dataset.rsOpen!); if (r.getBoundingClientRect().top < 0) r.scrollIntoView({ block: 'start', behavior: reduced ? 'auto' : 'smooth' }); } });
   $('[data-rs-root]', r)?.addEventListener('click', () => open(''));
-  const f = new URL(location.href).searchParams.get('f'); if (f) open(f, false);
+  const f0 = new URL(location.href).searchParams.get('f'); if (f0) open(f0, false); else sync();
+  // دانلود موارد انتخابی: یکی مستقیم، چندتا در یک زیپ (fflate فقط همین‌جا بار می‌شود)
+  const save = (blob: Blob, name: string) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); };
+  dlBtn.addEventListener('click', async (e) => {
+    const sel = selected(); if (!sel.length) return;
+    e.preventDefault();
+    if (sel.length === 1) {
+      const x = sel[0];
+      if (x.dataset.dlType === 'link') { window.open(x.dataset.dl, '_blank', 'noopener'); return; }
+      const a = document.createElement('a'); a.href = x.dataset.dl!; a.download = ''; document.body.append(a); a.click(); a.remove(); return;
+    }
+    dlBtn.classList.add('busy'); const prevLabel = dlLabel.textContent; dlLabel.textContent = T('tWait');
+    try {
+      const { zipSync, unzipSync, strToU8 } = await import('fflate');
+      const out: Record<string, Uint8Array> = {}; const links: string[] = [];
+      for (const x of sel) {
+        if (x.dataset.dlType === 'link') { links.push(`${x.dataset.dlName}\t${x.dataset.dl}`); continue; }
+        const buf = new Uint8Array(await fetch(x.dataset.dl!).then((res) => res.arrayBuffer()));
+        if (x.dataset.dlType === 'zip') Object.assign(out, unzipSync(buf)); else out[x.dataset.dlName!] = buf;
+      }
+      if (links.length) out[`${T('tFonts')}.txt`] = strToU8(links.join('\n') + '\n');
+      save(new Blob([zipSync(out, { level: 6 }) as BlobPart], { type: 'application/zip' }), `${r.dataset.brand}-${cur.dataset.rsPanel || 'resources'}-${sel.length}.zip`);
+    } finally { dlBtn.classList.remove('busy'); dlLabel.textContent = prevLabel; }
+  });
+  // نمایشگر فایل
+  const viewer = $('[data-rs-viewer]', r)!; const stage = $('[data-rsv-stage]', viewer)!;
+  let list: HTMLElement[] = []; let at = 0; let back: HTMLElement | null = null;
+  const show = async (i: number) => {
+    at = (i + list.length) % list.length; const x = list[at];
+    const name = x.dataset.fname ?? ''; const dot = name.lastIndexOf('.');
+    $('[data-rsv-name]', viewer)!.textContent = dot > 0 ? name.slice(0, dot) : name;
+    $('[data-rsv-ext]', viewer)!.textContent = dot > 0 ? name.slice(dot + 1).toUpperCase() : '';
+    $('[data-rsv-info]', viewer)!.textContent = [x.dataset.fsize, list.length > 1 ? T('tOf', list.length, at + 1) : ''].filter(Boolean).join(' · ');
+    $<HTMLAnchorElement>('[data-rsv-dl]', viewer)!.href = x.dataset.src!;
+    $$<HTMLButtonElement>('[data-rsv-step]', viewer).forEach((b) => (b.hidden = list.length < 2));
+    const card = document.createElement('div'); card.className = 'rsv-card' + (x.dataset.light != null ? ' light' : '');
+    if (x.dataset.text != null) { const pre = document.createElement('pre'); pre.dir = 'auto'; pre.textContent = await fetch(x.dataset.src!).then((res) => res.text()).catch(() => ''); card.append(pre); }
+    else { const im = new Image(); im.src = x.dataset.src!; im.alt = name; if (/\.(jpe?g|png|webp)$/i.test(name)) card.classList.add('photo'); card.append(im); }
+    stage.replaceChildren(card);
+  };
+  const close = () => { if (viewer.hidden) return; viewer.classList.add('out'); setTimeout(() => { viewer.hidden = true; viewer.classList.remove('out'); stage.replaceChildren(); back?.focus(); }, 280); root.classList.remove('sheet-open'); };
+  r.addEventListener('click', (e) => {
+    const b = (e.target as Element).closest<HTMLElement>('[data-rs-look]'); if (!b) return;
+    const row = b.closest<HTMLElement>('.rs-row')!; list = rows().filter((x) => x.dataset.src); back = b;
+    viewer.hidden = false; show(list.indexOf(row)); $<HTMLElement>('[data-rsv-close]', viewer)!.focus();
+  });
+  $('[data-rsv-close]', viewer)!.addEventListener('click', close);
+  viewer.addEventListener('click', (e) => { if (e.target === viewer || e.target === stage) close(); });
+  $$<HTMLButtonElement>('[data-rsv-step]', viewer).forEach((b) => b.addEventListener('click', () => show(at + +b.dataset.rsvStep!)));
+  document.addEventListener('keydown', (e) => {
+    if (viewer.hidden) return;
+    if (e.key === 'Escape') { e.stopImmediatePropagation(); close(); }
+    else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') show(at + ((e.key === 'ArrowRight') !== RTL ? 1 : -1));
+  }, true);
 });
 
-// ───────── گرید چیدمان ─────────
-$$('[data-lg]').forEach((g) => {
-  const b = $<HTMLButtonElement>('[data-grid-toggle]', g);
-  b?.addEventListener('click', () => { const off = g.classList.toggle('grid-off'); b.setAttribute('aria-pressed', String(!off)); });
+// ───────── اسلایدر گرید چیدمان (Joisti): لغزش افقی نرم، شماره‌ها، فلش‌ها، کشیدن ─────────
+$$('[data-lgs]').forEach((g) => {
+  const track = $('.lgs-track', g)!; const slides = $$('.lgs-slide', g);
+  const prev = $<HTMLButtonElement>('.lgs-prev', g)!; const next = $<HTMLButtonElement>('.lgs-next', g)!;
+  const dots = $$<HTMLButtonElement>('[data-lgs-go]', g); let at = 0;
+  const go = (i: number) => {
+    at = Math.max(0, Math.min(slides.length - 1, i));
+    track.style.transform = `translateX(${(RTL ? 1 : -1) * at * 100}%)`;
+    slides.forEach((s, k) => { s.inert = k !== at; s.classList.toggle('on', k === at); });
+    dots.forEach((d, k) => d.toggleAttribute('aria-current', k === at));
+    prev.hidden = at === 0; next.hidden = at === slides.length - 1;
+  };
+  slides[0]?.classList.add('on');
+  $$<HTMLButtonElement>('[data-lgs-step]', g).forEach((b) => b.addEventListener('click', () => go(at + +b.dataset.lgsStep!)));
+  dots.forEach((d, k) => d.addEventListener('click', () => go(k)));
+  g.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); go(at + ((e.key === 'ArrowRight') !== RTL ? 1 : -1)); } });
+  let x0 = 0, y0 = 0, down = false;
+  const view = $('.lgs-view', g)!;
+  view.addEventListener('pointerdown', (e) => { if ((e.target as Element).closest('button')) return; down = true; x0 = e.clientX; y0 = e.clientY; });
+  view.addEventListener('pointerup', (e) => { if (!down) return; down = false; const dx = e.clientX - x0; if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(e.clientY - y0)) go(at + ((dx < 0) !== RTL ? 1 : -1)); });
+  view.addEventListener('pointercancel', () => { down = false; });
 });
 
 // ───────── سایدبار، کشوی Essentials، اسکریم ─────────
@@ -146,11 +366,11 @@ const mobile = () => matchMedia('(max-width: 960px)').matches;
 function closeDrawers() {
   side?.classList.remove('open'); sideOpen?.setAttribute('aria-expanded', 'false'); root.classList.remove('sheet-open');
   if (ess) { ess.classList.remove('open'); ess.inert = true; } essBtn?.setAttribute('aria-expanded', 'false');
-  if (scrim) scrim.hidden = true;
+  scrim?.classList.remove('on');
 }
 essBtn?.addEventListener('click', () => {
   const open = !ess!.classList.contains('open'); closeDrawers();
-  if (open) { ess!.classList.add('open'); ess!.inert = false; essBtn.setAttribute('aria-expanded', 'true'); $<HTMLElement>('button, a', ess!)?.focus({ preventScroll: true }); }
+  if (open) { ess!.classList.add('open'); ess!.inert = false; essBtn.setAttribute('aria-expanded', 'true'); ess!.focus({ preventScroll: true }); }
 });
 // پنل ضروری‌ها مثل Joisti اسکریم ندارد؛ با کلیک بیرون یا Esc بسته می‌شود
 document.addEventListener('pointerdown', (e) => {
@@ -161,7 +381,7 @@ document.addEventListener('pointerdown', (e) => {
 sideOpen?.addEventListener('click', () => {
   if (!mobile() && root.classList.contains('side-hidden')) { setSideHidden(false); return; }
   const open = !side!.classList.contains('open'); closeDrawers();
-  if (open) { side!.classList.add('open'); if (!mobile()) scrim!.hidden = false; sideOpen.setAttribute('aria-expanded', 'true'); }
+  if (open) { side!.classList.add('open'); scrim?.classList.add('on'); sideOpen.setAttribute('aria-expanded', 'true'); }
   root.classList.toggle('sheet-open', open && mobile());
 });
 function setSideHidden(h: boolean) {
@@ -171,10 +391,16 @@ function setSideHidden(h: boolean) {
 $$('[data-side-toggle]').forEach((b) => b.addEventListener('click', () => { if (mobile()) closeDrawers(); else setSideHidden(!root.classList.contains('side-hidden')); }));
 scrim?.addEventListener('click', closeDrawers);
 side?.addEventListener('click', (e) => { if (mobile() && (e.target as Element).closest('a[href^="#"]')) closeDrawers(); });
+// آکاردئون بخش‌های هر فصل (سایدبار موبایل، مثل Joisti)
+$$<HTMLButtonElement>('[data-ch-more]').forEach((b) => b.addEventListener('click', () => {
+  const li = b.closest('li')!; const w = $<HTMLElement>('.sub-wrap', li);
+  const open = !li.classList.contains('open');
+  li.classList.toggle('open', open); b.setAttribute('aria-expanded', String(open)); if (w) w.inert = !open;
+}));
 
-// ───────── جست‌وجو ─────────
+// ───────── جست‌وجو (Joisti): پنل شیشه‌ای، گروه‌ها، ارتفاع نرم ─────────
 type Entry = { c: string; ct: string; s?: string; st?: string; x: string; u: string };
-const search = $('[data-search]'); const sInput = $<HTMLInputElement>('[data-search-input]'); const sRes = $('[data-search-results]');
+const search = $('[data-search]'); const sBox = $('[data-search-box]'); const sInput = $<HTMLInputElement>('[data-search-input]'); const sRes = $('[data-search-results]'); const sScroll = $('[data-search-scroll]');
 let index: Entry[] | null = null; let sel = 0; let lastFocus: HTMLElement | null = null;
 const norm = (s: string) => s.toLowerCase().replace(/[يى]/g, 'ی').replace(/ك/g, 'ک').replace(/[ً-ْ‌]/g, '').replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
 async function loadIndex() {
@@ -186,25 +412,39 @@ async function loadIndex() {
 function escHtml(s: string) { return s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!)); }
 function snippet(text: string, q: string) {
   const n = norm(text); const i = n.indexOf(q);
-  if (i < 0) return escHtml(text.slice(0, 110));
-  const a = Math.max(0, i - 40);
-  return (a ? '…' : '') + escHtml(text.slice(a, i)) + '<mark>' + escHtml(text.slice(i, i + q.length)) + '</mark>' + escHtml(text.slice(i + q.length, i + q.length + 70));
+  if (i < 0) return escHtml(text.slice(0, 90));
+  const a = Math.max(0, i - 24);
+  return (a ? '…' : '') + escHtml(text.slice(a, i + 80));
 }
-type Sug = { g: Record<string, string>; colors: { n: string; hex: string; u: string }[]; fonts: { n: string; css: string; s: string; u: string }[]; downloads: { n: string; e: string; u: string }[] };
+type Sug = { g: Record<string, string>; colors: { n: string; hex: string; u: string; r: string }[]; fonts: { n: string; css: string; s: string; u: string; c: string }[]; downloads: { n: string; u: string; c: string; x?: number }[] };
 let sug: Sug | null = null;
 try { sug = JSON.parse($('[data-search-suggest]')?.textContent ?? 'null'); } catch { sug = null; }
-const icoDl = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg>';
+const I = {
+  dl: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v13M6.5 12.5 12 18l5.5-5.5"/></svg>',
+  go: `<svg viewBox="0 0 24 24" aria-hidden="true"${RTL ? ' style="transform:scaleX(-1)"' : ''}><path d="M5 12h14M13 6l6 6-6 6"/></svg>`,
+};
 const grp = (title: string, items: string[]) => (items.length ? `<li class="sg" role="presentation">${escHtml(title)}</li>${items.join('')}` : '');
-const dlItem = (d: Sug['downloads'][number]) => `<li><a class="s-row" href="${d.u}" download>${icoDl}<span>${escHtml(d.n)}</span><em>${d.e}</em></a></li>`;
+const srow = (o: { u: string; ic: string; t: string; sub?: string; end?: string; attrs?: string }) =>
+  `<li><a class="s-row" href="${o.u}"${o.attrs ?? ''}><span class="s-ic">${o.ic}</span><span class="s-t">${escHtml(o.t)}</span>${o.sub ? `<span class="s-sub">${o.sub}</span>` : ''}${o.end ? `<em>${escHtml(o.end)}</em>` : ''}</a></li>`;
+const colRow = (c: Sug['colors'][number]) => srow({ u: c.u, ic: `<i class="s-dot" style="--sw:${c.hex}"></i>`, t: c.n, sub: `<bdi dir="ltr">${c.hex}</bdi>` });
+const fontRow = (f: Sug['fonts'][number]) => srow({ u: f.u, ic: `<span class="s-aa">${f.s === 'اب' ? 'آب' : 'Aa'}</span>`, t: f.n, end: f.c });
+const dlRow = (d: Sug['downloads'][number]) => srow({ u: d.u, ic: I.dl, t: d.n, end: d.c, attrs: d.x ? ' target="_blank" rel="noopener"' : '' });
 function suggestions() {
   if (!sug) return '';
-  return grp(sug.g.colors, sug.colors.map((c) => `<li><a class="s-row" href="${c.u}"><span class="s-sw" style="--sw:${c.hex}"><i></i></span><span>${escHtml(c.n)}</span><em dir="ltr">${c.hex}</em></a></li>`))
-    + grp(sug.g.fonts, sug.fonts.map((f) => `<li><a class="s-row" href="${f.u}"><span class="s-aa" style="font-family:${escHtml(f.css)}">${f.s}</span><span>${escHtml(f.n)}</span></a></li>`))
-    + grp(sug.g.downloads, sug.downloads.map(dlItem));
+  return grp(sug.g.colors, sug.colors.filter((c) => c.r !== 'neutral').slice(0, 4).map(colRow)) + grp(sug.g.fonts, sug.fonts.map(fontRow)) + grp(sug.g.downloads, sug.downloads.map(dlRow));
+}
+// ارتفاع پنل با تغییر نتیجه‌ها نرم عوض می‌شود (Joisti)
+function setResults(html: string) {
+  if (!sBox || !sRes) return;
+  const from = sBox.offsetHeight;
+  sRes.innerHTML = html; sel = 0; mark();
+  if (reduced || search!.hidden) return;
+  const to = sBox.offsetHeight;
+  if (Math.abs(to - from) > 2) sBox.animate([{ height: `${from}px` }, { height: `${to}px` }], { duration: 380, easing: 'cubic-bezier(.2,0,0,1)' });
 }
 async function runSearch() {
   const q = norm(sInput!.value.trim());
-  if (!q) { sRes!.innerHTML = suggestions(); sel = 0; mark(); return; }
+  if (!q) { setResults(suggestions()); return; }
   const idx = await loadIndex();
   const words = q.split(/\s+/);
   const hits = idx.map((e) => {
@@ -213,33 +453,40 @@ async function runSearch() {
     const head = words.every((w) => `${ct} ${st}`.includes(w));
     return { e, head, score: words.reduce((s, w) => s + (st.includes(w) ? 6 : 0) + (ct.includes(w) ? 4 : 0) + Math.min(3, x.split(w).length - 1), 0) };
   }).filter(Boolean).sort((a, b) => b!.score - a!.score) as { e: Entry; head: boolean }[];
-  const row = ({ e }: { e: Entry }) => `<li><a href="${e.u}"><b>${escHtml(e.st ? `${e.ct} / ${e.st}` : e.ct)}</b><small>${snippet(e.x, words[0])}</small></a></li>`;
-  const sec = hits.filter((h) => h.head).slice(0, 6); const rest = hits.filter((h) => !h.head).slice(0, 10);
-  const dls = (sug?.downloads ?? []).filter((d) => words.every((w) => norm(`${d.n} ${d.e}`).includes(w)));
+  const chapters = idx.filter((e) => !e.s && words.every((w) => norm(e.ct).includes(w)));
+  const secRow = ({ e }: { e: Entry }) => srow({ u: e.u, ic: I.go, t: e.st ?? e.ct, sub: e.st && words.some((w) => norm(e.st!).includes(w)) ? '' : snippet(e.st && e.x.startsWith(e.st) ? e.x.slice(e.st.length).trim() : e.x, words[0]), end: e.ct });
+  const rest = hits.filter((h) => h.e.s).slice(0, 12);
+  const dls = (sug?.downloads ?? []).filter((d) => words.every((w) => norm(d.n).includes(w)));
   const cols = (sug?.colors ?? []).filter((c) => words.every((w) => norm(`${c.n} ${c.hex}`).includes(w)));
-  sRes!.innerHTML = grp(sug?.g.colors ?? '', cols.map((c) => `<li><a class="s-row" href="${c.u}"><span class="s-sw" style="--sw:${c.hex}"><i></i></span><span>${escHtml(c.n)}</span><em dir="ltr">${c.hex}</em></a></li>`))
-    + grp(sug?.g.downloads ?? '', dls.map(dlItem))
-    + grp(sug?.g.sections ?? '', sec.map(row)) + grp(sug?.g.guide ?? '', rest.map(row));
-  sel = 0; mark();
+  const fonts = (sug?.fonts ?? []).filter((f) => words.every((w) => norm(f.n).includes(w)));
+  setResults(grp(sug?.g.colors ?? '', cols.map(colRow)) + grp(sug?.g.fonts ?? '', fonts.map(fontRow)) + grp(sug?.g.downloads ?? '', dls.map(dlRow))
+    + grp(sug?.g.sections ?? '', chapters.slice(0, 4).map((e) => srow({ u: e.u, ic: I.go, t: e.ct }))) + grp(sug?.g.guide ?? '', rest.map(secRow)));
 }
 function mark() { $$<HTMLAnchorElement>('a', sRes!).forEach((l, i) => l.setAttribute('aria-selected', String(i === sel))); }
 function openSearch() {
   if (!search) return; lastFocus = document.activeElement as HTMLElement;
-  closeDrawers(); search.hidden = false; sInput!.focus(); sInput!.select(); loadIndex(); runSearch();
+  closeDrawers(); search.hidden = false; search.classList.remove('out'); sInput!.value = ''; runSearch(); sInput!.focus(); loadIndex();
 }
-function closeSearch() { if (!search || search.hidden) return; search.hidden = true; lastFocus?.focus(); }
+function closeSearch() {
+  if (!search || search.hidden || search.classList.contains('out')) return;
+  if (reduced) { search.hidden = true; lastFocus?.focus(); return; }
+  search.classList.add('out'); setTimeout(() => { search.hidden = true; search.classList.remove('out'); lastFocus?.focus(); }, 220);
+}
 $$('[data-search-open]').forEach((b) => b.addEventListener('click', openSearch));
+$('[data-search-close]')?.addEventListener('click', (e) => { e.preventDefault(); closeSearch(); });
 search?.addEventListener('click', (e) => { if (e.target === search) closeSearch(); });
 sInput?.addEventListener('input', runSearch);
+sRes?.addEventListener('pointermove', (e) => { const a = (e.target as Element).closest('a'); if (!a) return; const links = $$<HTMLAnchorElement>('a', sRes); const i = links.indexOf(a as HTMLAnchorElement); if (i !== sel && i >= 0) { sel = i; mark(); } });
 sInput?.addEventListener('keydown', (e) => {
   const links = $$<HTMLAnchorElement>('a', sRes!);
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
     e.preventDefault(); if (!links.length) return;
     sel = (sel + (e.key === 'ArrowDown' ? 1 : -1) + links.length) % links.length;
-    links.forEach((l, i) => l.setAttribute('aria-selected', String(i === sel))); links[sel].scrollIntoView({ block: 'nearest' });
-  } else if (e.key === 'Enter' && links[sel]) { e.preventDefault(); closeSearch(); location.href = links[sel].href; }
+    mark(); links[sel].scrollIntoView({ block: 'nearest' });
+  } else if (e.key === 'Enter' && links[sel]) { e.preventDefault(); links[sel].click(); }
 });
 sRes?.addEventListener('click', (e) => { if ((e.target as Element).closest('a')) closeSearch(); });
+void sScroll;
 
 // ───────── لایت‌باکس ─────────
 const lb = $('[data-lightbox]'); const lbImg = lb ? $<HTMLImageElement>('img', lb)! : null;
@@ -362,17 +609,20 @@ if (dithers.size) {
   }
 }
 
-// ───────── سازنده‌ی پترن دیتر ─────────
+// ───────── سازنده‌ی پترن دیتر (Joisti): منوی سفارشی، قاب گرد با تغییر نسبت نرم، تمام‌صفحه ─────────
 $$('[data-maker]').forEach((m) => {
   const cv = $<HTMLCanvasElement>('.mk-canvas', m)!; const ctx = cv.getContext('2d')!;
+  const stage = $('.mk-stage', m)!; const frame = $('.mk-frame', m)!;
   const swirl = $<HTMLInputElement>('[data-mk-swirl]', m)!; const dens = $<HTMLInputElement>('[data-mk-density]', m)!;
-  const src = $<HTMLSelectElement>('[data-mk-src]', m)!; const file = $<HTMLInputElement>('[data-mk-file]', m)!;
+  const file = $<HTMLInputElement>('[data-mk-file]', m)!;
+  let srcMode = 'flow';
   let colors = ($('[data-mk-pair][aria-pressed="true"]', m)?.dataset.mkPair ?? '#000000,#ffffff').split(',').map(hexRgb);
   let aspect = $('[data-mk-aspect][aria-pressed="true"]', m)?.dataset.mkAspect ?? '4/5';
   let seed = 3; let photo: HTMLImageElement | null = null;
+  const ratio = () => { const [a, b] = aspect.split('/').map(Number); return a / b; };
   const dims = (across: number) => { const [a, b] = aspect.split('/').map(Number); return [across, Math.max(4, Math.round(across * b / a))]; };
   function lumFor(w: number, h: number) {
-    if (src.value !== 'file' || !photo) return null;
+    if (srcMode !== 'file' || !photo) return null;
     const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d')!;
     const r = Math.max(w / photo.width, h / photo.height); const pw = photo.width * r, ph = photo.height * r;
     x.drawImage(photo, (w - pw) / 2, (h - ph) / 2, pw, ph);
@@ -386,17 +636,47 @@ $$('[data-maker]').forEach((m) => {
     renderDither(img, { colors, seed, scale: 1.3, swirl: +swirl.value / 100, t: seed * 3.1, contrast: 2.0, light: 0.2, rtl: false, gamma: 1, lum: lumFor(w, h) });
     c.putImageData(img, 0, 0);
   }
-  const draw = () => { render(cv, +dens.value); cv.style.aspectRatio = aspect; };
+  // اندازه‌ی قاب: بزرگ‌ترین مستطیل با این نسبت داخل صحنه؛ با ترنزیشن CSS نرم عوض می‌شود
+  const fit = () => {
+    const cs = getComputedStyle(stage); const W = stage.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight); const H = stage.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    const r = ratio(); let w = W, h = W / r; if (h > H) { h = H; w = H * r; }
+    frame.style.width = `${Math.floor(w)}px`; frame.style.height = `${Math.floor(h)}px`;
+  };
+  const draw = () => render(cv, +dens.value);
+  new ResizeObserver(fit).observe(stage);
   const nm = $('[data-mk-name]', m);
-  $('[data-mk-expand]', m)?.addEventListener('click', () => { const st = $('.mk-stage', m)!; if (document.fullscreenElement) document.exitFullscreen(); else st.requestFullscreen?.(); });
+  $('[data-mk-expand]', m)?.addEventListener('click', () => { if (document.fullscreenElement) document.exitFullscreen(); else stage.requestFullscreen?.(); });
+  document.addEventListener('fullscreenchange', () => requestAnimationFrame(fit));
   swirl.addEventListener('input', draw); dens.addEventListener('input', draw);
-  $$<HTMLButtonElement>('[data-mk-pair]', m).forEach((b) => b.addEventListener('click', () => { $$('[data-mk-pair]', m).forEach((x) => x.setAttribute('aria-pressed', String(x === b))); colors = b.dataset.mkPair!.split(',').map(hexRgb); if (nm) nm.textContent = b.dataset.name ?? ''; draw(); }));
-  $$<HTMLButtonElement>('[data-mk-aspect]', m).forEach((b) => b.addEventListener('click', () => { $$('[data-mk-aspect]', m).forEach((x) => x.setAttribute('aria-pressed', String(x === b))); aspect = b.dataset.mkAspect!; draw(); }));
-  $('[data-mk-shuffle]', m)?.addEventListener('click', () => { seed = Math.floor(Math.random() * 9999); draw(); });
-  src.addEventListener('change', () => { if (src.value === 'file') file.click(); else draw(); });
+  $$<HTMLButtonElement>('[data-mk-pair]', m).forEach((b) => b.addEventListener('click', () => {
+    $$('[data-mk-pair]', m).forEach((x) => x.setAttribute('aria-pressed', String(x === b))); colors = b.dataset.mkPair!.split(',').map(hexRgb);
+    if (nm) { nm.classList.remove('sw'); void nm.offsetWidth; nm.textContent = b.dataset.name ?? ''; nm.classList.add('sw'); }
+    draw();
+  }));
+  $$<HTMLButtonElement>('[data-mk-aspect]', m).forEach((b) => b.addEventListener('click', () => { $$('[data-mk-aspect]', m).forEach((x) => x.setAttribute('aria-pressed', String(x === b))); aspect = b.dataset.mkAspect!; draw(); fit(); }));
+  $('[data-mk-shuffle]', m)?.addEventListener('click', () => { seed = Math.floor(Math.random() * 9999); frame.classList.remove('flash'); void frame.offsetWidth; frame.classList.add('flash'); draw(); });
+  // منوی سفارشی «تصویر»
+  const dd = $('[data-mk-dd]', m)!; const ddBtn = $<HTMLButtonElement>('[data-mk-dd-btn]', dd)!; const pop = $('[data-mk-pop]', dd)!; const ddVal = $('[data-mk-dd-val]', dd)!;
+  const opts = $$<HTMLElement>('[role="option"]', pop);
+  const setOpen = (o: boolean) => { dd.classList.toggle('open', o); ddBtn.setAttribute('aria-expanded', String(o)); if (o) (opts.find((x) => x.getAttribute('aria-selected') === 'true') ?? opts[0]).focus(); };
+  const choose = (opt: HTMLElement) => {
+    const v = opt.dataset.v!; setOpen(false); ddBtn.focus();
+    if (v === 'file') { file.click(); return; }
+    srcMode = v; opts.forEach((x) => x.setAttribute('aria-selected', String(x === opt))); ddVal.textContent = opt.textContent; draw();
+  };
+  ddBtn.addEventListener('click', () => setOpen(!dd.classList.contains('open')));
+  pop.addEventListener('click', (e) => { const o = (e.target as Element).closest<HTMLElement>('[role="option"]'); if (o) choose(o); });
+  pop.addEventListener('keydown', (e) => {
+    const i = opts.indexOf(document.activeElement as HTMLElement);
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); opts[(i + (e.key === 'ArrowDown' ? 1 : -1) + opts.length) % opts.length].focus(); }
+    else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (i >= 0) choose(opts[i]); }
+    else if (e.key === 'Escape') { e.stopPropagation(); setOpen(false); ddBtn.focus(); }
+    else if (e.key === 'Tab') setOpen(false);
+  });
+  document.addEventListener('pointerdown', (e) => { if (dd.classList.contains('open') && !dd.contains(e.target as Node)) setOpen(false); });
   file.addEventListener('change', () => {
-    const f = file.files?.[0]; if (!f) { src.value = 'flow'; return; }
-    const im = new Image(); im.onload = () => { photo = im; draw(); }; im.src = URL.createObjectURL(f);
+    const f = file.files?.[0]; if (!f) return;
+    const im = new Image(); im.onload = () => { photo = im; srcMode = 'file'; const o = opts.find((x) => x.dataset.v === 'file')!; opts.forEach((x) => x.setAttribute('aria-selected', String(x === o))); ddVal.textContent = f.name; draw(); }; im.src = URL.createObjectURL(f);
   });
   $('[data-mk-download]', m)?.addEventListener('click', () => {
     const small = document.createElement('canvas'); render(small, +dens.value);
@@ -405,7 +685,7 @@ $$('[data-maker]').forEach((m) => {
     const o = out.getContext('2d')!; o.imageSmoothingEnabled = false; o.drawImage(small, 0, 0, out.width, out.height);
     const a = document.createElement('a'); a.download = `${body.dataset.brand}-pattern-${seed}.png`; a.href = out.toDataURL('image/png'); a.click();
   });
-  ctx.imageSmoothingEnabled = false; draw();
+  ctx.imageSmoothingEnabled = false; draw(); fit(); requestAnimationFrame(() => frame.classList.add('ready'));
 });
 
 // ───────── سازنده‌ی امضای ایمیل ─────────

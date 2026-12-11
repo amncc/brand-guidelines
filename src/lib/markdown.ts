@@ -7,7 +7,7 @@ import remarkRehype from 'remark-rehype';
 import rehypeStringify from 'rehype-stringify';
 import { visit, SKIP } from 'unist-util-visit';
 import type { Brand } from './brand';
-import { DATA_BLOCKS, WRAP_BLOCKS } from './blocks';
+import { DATA_BLOCKS, TEXT_BLOCKS, WRAP_BLOCKS } from './blocks';
 import { BIDI_CONTROLS, esc, localizeDigits, t, type Lang } from './i18n';
 import { assetUrl } from './paths';
 
@@ -41,7 +41,7 @@ export function renderChapter(b: Brand, lang: Lang, body: string): Rendered {
         let html: string;
         try { html = DATA_BLOCKS[name]({ b, l: lang, a }); }
         catch (e: any) { warnings.push(`بلوک ${name}: ${e.message}`); html = `<div class="blk error">⚠ ${esc(name)}: ${esc(e.message)}</div>`; }
-        parent.children.splice(i!, 1, { type: 'html', value: html });
+        parent.children.splice(i!, 1, { type: 'html', value: html, data: { media: !TEXT_BLOCKS.includes(name) } });
         return [SKIP, i!];
       }
       if (WRAP_BLOCKS.includes(name)) {
@@ -62,10 +62,23 @@ export function renderChapter(b: Brand, lang: Lang, body: string): Rendered {
           props.style = `--v:${v}`;
           n.children.push({ type: 'html', value: `<div class="spec-rail" aria-hidden="true"><i></i></div><div class="spec-ends"><span>${esc(a.start ?? '')}</span><span>${esc(a.end ?? '')}</span></div>` });
         }
-        if (name === 'placeholder') {
-          n.children.unshift({ type: 'html', value: `<span class="ph-badge">${t(lang, 'placeholder')}</span>` });
+        if (name === 'placeholder' || name === 'proposal') {
+          const k = name === 'placeholder' ? 'placeholder' : 'proposal';
+          n.children.unshift({ type: 'html', value: `<span class="badge badge-${k}" title="${esc(t(lang, k === 'placeholder' ? 'placeholderNote' : 'proposalNote'))}">${t(lang, k)}</span>` });
         }
-        n.data = { hName: name === 'quote' ? 'blockquote' : 'div', hProperties: props };
+        if (name === 'gallery' || name === 'image-grid') {
+          const imgs: any[] = []; visit(n, 'image', (im: any) => { imgs.push(im); });
+          const cap = a.captions !== 'off';
+          const cls = a.layout ?? 'mosaic';
+          props.className = ['blk', 'gallery', `g-${cls}`];
+          if (a.cols) props.style = `--cols:${a.cols}`;
+          n.children = [{ type: 'html', value: imgs.map((im) => `<figure class="g-item"><button type="button" class="g-btn" data-lb="${esc(im.url)}" aria-label="${esc(t(lang, 'zoom'))}: ${esc(im.alt ?? '')}"><img src="${esc(im.url)}" alt="${esc(im.alt ?? '')}" loading="lazy" decoding="async"></button>${cap && im.title ? `<figcaption>${esc(im.title)}</figcaption>` : ''}</figure>`).join('') }];
+        }
+        if (name === 'principles') {
+          let k = 0;
+          visit(n, 'listItem', (li: any) => { k++; li.data = { hProperties: { className: ['pr-item'], 'data-n': (lang === 'fa' ? localizeDigits(String(k).padStart(2, '0')) : String(k).padStart(2, '0')) } }; });
+        }
+        n.data = { hName: name === 'quote' ? 'blockquote' : 'div', hProperties: props, media: !TEXT_BLOCKS.includes(name) } as any;
         return;
       }
       warnings.push(`بلوک ناشناخته: ${name}`);
@@ -103,19 +116,35 @@ export function renderChapter(b: Brand, lang: Lang, body: string): Rendered {
       });
     }
 
-    // ۵. گروه‌بندی در سکشن‌های دوستونه: عنوان (h2) یک ستون، محتوا ستون دیگر
+    // ۵. گروه‌بندی سکشن‌ها (الگوی دوستونه):
+    //    ردیف بالا = عنوان (h2) در یک ستون + متن معرفی در ستون دیگر
+    //    زیرش = بلوک‌های بصری تمام‌عرض (هر چیزی که بعد از اولین بلوک بصری می‌آید)
+    const isMedia = (c: any) => !!c.data?.media || (c.type === 'paragraph' && c.children.every((x: any) => x.type === 'image' || (x.type === 'text' && !x.value.trim())));
+    const el = (cls: string, children: any[], tag = 'div', extra: Record<string, any> = {}) => ({ type: 'wrap', data: { hName: tag, hProperties: { className: cls.split(' '), ...extra } }, children });
     const out: any[] = []; let cur: any = null;
     const lead: any[] = [];
     for (const c of tree.children) {
       if (c.type === 'heading' && c.depth === 2) {
-        cur = { type: 'sec', data: { hName: 'section', hProperties: { className: ['sec', 'reveal'], 'aria-labelledby': c.data.hProperties.id } },
-          children: [{ type: 'sech', data: { hName: 'div', hProperties: { className: ['sec-head'] } }, children: [c] },
-                     { type: 'secb', data: { hName: 'div', hProperties: { className: ['sec-body'] } }, children: [] }] };
-        out.push(cur);
-      } else if (cur) cur.children[1].children.push(c);
+        cur = { head: c, text: [], media: [] }; out.push(cur);
+      } else if (cur) (cur.media.length || isMedia(c) ? cur.media : cur.text).push(c);
       else lead.push(c);
     }
-    tree.children = [...(lead.length ? [{ type: 'lead', data: { hName: 'div', hProperties: { className: ['lead', 'reveal'] } }, children: lead }] : []), ...out];
+    const nodes: any[] = [];
+    if (lead.length) {
+      const lt = lead.filter((c) => !isMedia(c)); const lm = lead.filter(isMedia);
+      nodes.push(el('sec sec-lead reveal', [
+        { type: 'html', value: `<p class="sec-label">${t(lang, 'overview')}</p>` },
+        el('lead-text', lt), ...(lm.length ? [el('sec-media', lm)] : []),
+      ], 'section'));
+    }
+    for (const s of out) {
+      const id = s.head.data.hProperties.id;
+      nodes.push(el(`sec reveal${s.text.length ? '' : ' no-text'}`, [
+        el('sec-row', [el('sec-head', [s.head]), ...(s.text.length ? [el('sec-text', s.text)] : [])]),
+        ...(s.media.length ? [el('sec-media', s.media)] : []),
+      ], 'section', { 'aria-labelledby': id }));
+    }
+    tree.children = nodes;
   };
 
   const html = String(unified().use(remarkParse).use(remarkGfm).use(remarkDirective).use(plugin)

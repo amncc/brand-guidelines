@@ -3,7 +3,7 @@ id: intro
 title: Introduction
 ---
 
-This guide is the living reference for the AminXDesign identity: logo, colour, typography, motion and 3D, on one web page that is always current and also has a version AI can read.
+This guide is the living reference for the AminXDesign identity: logo, colour, typography, motion, imagery and 3D, on one web page that is always current and also has a version AI can read.
 
 ## Welcome {#welcome}
 
@@ -19,21 +19,38 @@ I'm a multidisciplinary visual designer working with startups, agencies, and cre
 
 ## How to read this guide {#how-to-read}
 
-- Chapters are in the sidebar and each one has its own URL, so you can link straight to a section.
-- The **Essentials** button at the top opens the logo, colours and fonts for quick copying.
-- The language button opens this page in Persian and keeps your place.
-- Anything labelled “placeholder” is not final yet.
-- The AI version of this guide lives in `brand.md` and `brand.fa.md`.
+:::principles
+- **Chapter by chapter** Every chapter has its own URL and every section a direct link; move between them from the sidebar.
+- **Essentials, always at hand** The Essentials tab on the edge of the page opens the logo, colours and fonts for quick copying and download.
+- **Search with /** Find any word across the guide; use the arrow keys to move through results and Enter to open one.
+- **Read the labels** “Placeholder” means the content hasn't arrived yet; “Proposal” means Claude suggested it and it is waiting for Amin's approval.
+- **AI version** The same guide lives in brand.md and brand.fa.md; give the link to any AI model.
+:::
+
+## Decisions and proposals {#decisions}
+
+So it is clear what is final, every part of the guide has one of two states.
+
+| Part | State |
+|---|---|
+| Wordmark, six core colours, brand typefaces, tagline, about text | Amin's decision, from the brand asset folder |
+| Colour names and proportions, two neutrals (Ink and Paper) | Proposal |
+| AX symbol, app icon, lockups and minimum sizes | Proposal |
+| Strategy, voice and tone, motion, photography and illustration principles | Proposal |
+| Renders, illustrations, icons and mockups | Temporary samples made by Claude until Amin's own work arrives |
 
 ## Version and changes {#changelog}
 
 :::timeline
-- **2026-12-11** Version 0.2: the brand's real logo, palette, fonts and introduction from the assets folder.
-- **2026-12-11** Version 0.1: first live guide, with temporary content.
+- **2026-12-11** Version 0.3: fifteen chapters, search, Essentials drawer, brand kit download, symbol and app icon, renders, illustration, icons, mockups and a pattern maker.
+- **2026-12-11** Version 0.2: the brand's real logo, palette, fonts and about text from the asset folder.
+- **2026-12-11** Version 0.1: first version of the living guide, with temporary content.
 :::
 
 ## Contact {#contact}
 
+A question about using the brand, or a file that isn't here? Get in touch through aminxdesign.com.
+
 :::placeholder
-How to ask questions about the brand (email, aminxdesign.com).
+The brand's official email hasn't been set yet. hello@aminxdesign.com in the mockups is only a sample.
 :::

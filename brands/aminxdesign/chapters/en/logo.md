@@ -3,53 +3,70 @@ id: logo
 title: Logo
 ---
 
-The AminXDesign logo is a wordmark: “AminX” in an italic serif and “Design” in a sans, the hand and the precision side by side. The files in this chapter are the only approved versions; never redraw, stretch or mirror the logo.
+The AminXDesign logo is a wordmark: “AminX” in an italic serif and “Design” in a sans, the artist's hand meeting the designer's precision. The files in this chapter are the only approved versions; the logo is never redrawn, stretched or mirrored.
 
 ## Wordmark {#wordmark}
 
-Use the light version on dark backgrounds and the Umber version on light backgrounds.
+The primary version and the first choice for every use. Sand on dark grounds; Umber or Midnight on light ones. Switch the tabs and grab each version's SVG.
 
-:::logo-grid{logos="wordmark" backgrounds="midnight, umber"}
+:::logo-cards{logos="wordmark"}
 :::
 
-:::logo-grid{logos="wordmark-umber" backgrounds="sand, dune"}
+## Symbol and app icon {#symbol}
+
+In small, square spaces such as social avatars, favicons and app icons, the wordmark stops being legible. The AX symbol is built from the wordmark's own “A” and “X”, so no new shape is added to the brand.
+
+:::logo-cards{logos="symbol, app-icon"}
+:::
+
+:::proposal
+The AX symbol and the app icon are Claude's proposals; they weren't in the asset folder. If Amin has another symbol in mind, only the file needs replacing.
 :::
 
 ## Lockup with tagline {#lockup}
 
-The tagline “3D Artist & Visual Designer” sits under the wordmark in the serif.
+The tagline “3D Artist & Visual Designer” sits under the wordmark in the serif. Use the lockup on covers, project credits and the first slide of a presentation.
 
-:::image-grid
-![Lockup on Midnight](assets/images/lockup-tagline-midnight.jpg)
-![Lockup on Sand](assets/images/lockup-tagline-sand.jpg)
+:::gallery{layout="even"}
+![Lockup on Midnight](assets/images/lockup-tagline-midnight.jpg "On Midnight")
+![Lockup on Sand](assets/images/lockup-tagline-sand.jpg "On Sand")
 :::
 
 :::placeholder
-A Persian or bilingual lockup and a short symbol for icons and the favicon are not in the assets folder. The current favicon is built from the wordmark's A and is temporary.
+Persian and bilingual lockups are not in the asset folder yet.
+:::
+
+## Logo colours {#logo-colors}
+
+The logo only appears in palette colours and only in these pairs. Each pair has enough contrast.
+
+:::logo-pairs{logo="wordmark"}
 :::
 
 ## Clear space {#clear-space}
 
-Keep empty space around the logo. Clear space is defined by the height of the A (x).
+Leave empty space around the logo so it can breathe. Clear space is measured in x: the height of the “A” in the wordmark, and half of that for the symbol.
 
-:::clear-space{logo="wordmark" x="x = height of the A"}
+:::clear-space{logos="wordmark, symbol"}
 :::
 
 ## Minimum size {#min-size}
 
+Below these sizes the serif details fall apart. For anything smaller, use the symbol.
+
 | Logo | Digital | Print |
 |---|---|---|
 | Wordmark | 120px | 25mm |
+| Symbol | 24px | 6mm |
+| App icon | 16px | — |
 
-:::placeholder
-These minimum sizes are Claude's proposal and should be confirmed with a print test.
+:::proposal
+These numbers are proposals and need confirming with a real print test.
 :::
 
 ## Misuse {#misuse}
 
-:::do-dont
-- Don't: Stretch or squash the logo.
-- Don't: Retype “AminX” and “Design” in a single font.
-- Don't: Recolour the logo outside the palette.
-- Do: Scale proportionally and always use the SVG file.
+Use the logo exactly as it is. Any change, however small, weakens trust in the brand.
+
+:::logo-misuse{logo="wordmark"}
 :::

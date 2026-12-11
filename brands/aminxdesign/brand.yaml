@@ -14,10 +14,12 @@ brand:
     en: "3D Artist & Visual Designer"
   languages: [fa, en]
   defaultLanguage: fa
-  version: "0.2"
+  version: "0.3"
   updated: 2026-12-11            # همیشه ISO؛ موتور در fa شمسی نشان می‌دهد
   website: https://aminxdesign.com
-  favicon: assets/logo/favicon.svg
+  favicon: assets/logo/app-icon.svg
+  mark: assets/logo/symbol-sand.svg       # نشانه‌ی کوچک کنار نام در سایدبار
+  social: { instagram: "aminxdesign", behance: "aminxdesign", placeholder: "true" }
   contact: { email: "hello@example.com", placeholder: true }
 
 theme:                           # «پوسته» — تنها جایی که گاید دوم با این یکی فرق می‌کند
@@ -29,7 +31,12 @@ theme:                           # «پوسته» — تنها جایی که گ�
   accent: { ref: colors.clay }
   cover:
     type: dither                 # image | video | gradient | dither | 3d
-    colors: [midnight, clay]     # برای gradient/dither
+    colors: [midnight, clay, dune]   # برای gradient/dither (دو رنگ یا بیشتر)
+  hero:                          # دیتر بالای هر فصل؛ به ترتیب فصل‌ها می‌چرخد (پیشنهاد)
+    - [midnight, clay]
+    - [ink, sand]
+    - [midnight, umber, clay]
+    - [umber, dune]
   fontRoles:                     # کدام خانواده برای کدام نقش (روی وب)
     display: { fa: fa-serif, en: en-serif }
     body:    { fa: fa-sans,  en: en-sans }
@@ -38,37 +45,58 @@ theme:                           # «پوسته» — تنها جایی که گ�
   layout: two-column             # two-column | single
 
 tokens:
-  colors:                        # از «color palette.svg» در Brand_Assets_00. نام‌ها و نسبت مصرف پیشنهاد Claude است.
+  colors:                        # شش رنگ از «color palette.svg» در Brand_Assets_00 + دو خنثی (ink، paper). نام‌ها و نسبت‌ها پیشنهاد Claude است.
     - id: midnight
       name: { fa: "نیمه‌شب", en: "Midnight" }
       hex: "#0F2027"
       role: primary              # primary | secondary | neutral | functional
-      usage: 0.45                # نسبت مصرف برای نمودار (جمع همه = 1) — پیشنهاد
+      usage: 0.40                # نسبت مصرف (جمع همه = 1) — پیشنهاد
     - id: sand
       name: { fa: "شن", en: "Sand" }
       hex: "#D8CBBA"
       role: primary
-      usage: 0.3
-    - id: umber
-      name: { fa: "خاک سوخته", en: "Umber" }
-      hex: "#59453A"
-      role: secondary
-      usage: 0.1
-    - id: stone
-      name: { fa: "سنگ", en: "Stone" }
-      hex: "#8D8777"
-      role: neutral
-      usage: 0.07
+      usage: 0.25
     - id: clay
       name: { fa: "رس", en: "Clay" }
       hex: "#D9B18E"
       role: secondary
-      usage: 0.05
+      usage: 0.06
+    - id: umber
+      name: { fa: "خاک سوخته", en: "Umber" }
+      hex: "#59453A"
+      role: secondary
+      usage: 0.08
     - id: dune
       name: { fa: "تپه", en: "Dune" }
       hex: "#F2D4AE"
       role: secondary
-      usage: 0.03
+      usage: 0.02
+    - id: stone
+      name: { fa: "سنگ", en: "Stone" }
+      hex: "#8D8777"
+      role: neutral
+      usage: 0.05
+    - id: ink
+      name: { fa: "مرکب", en: "Ink" }
+      hex: "#0A0F11"
+      role: neutral
+      usage: 0.09
+      placeholder: true          # پیشنهاد Claude: سیاه گرم برای متن روی زمینه‌ی روشن
+    - id: paper
+      name: { fa: "کاغذ", en: "Paper" }
+      hex: "#F6F1EA"
+      role: neutral
+      usage: 0.05
+      placeholder: true          # پیشنهاد Claude: سفید گرم برای زمینه‌ی روشن و چاپ
+
+  patterns:                      # جفت‌رنگ‌های مجاز برای دیتر و پترن (فصل تصویرسازی و ابزارها)
+    - { id: clay-midnight, colors: [midnight, clay] }
+    - { id: sand-ink,      colors: [ink, sand] }
+    - { id: dune-umber,    colors: [umber, dune] }
+    - { id: clay-umber,    colors: [umber, clay] }
+    - { id: midnight-sand, colors: [sand, midnight] }
+    - { id: umber-paper,   colors: [paper, umber] }
+    - { id: ramp,          colors: [ink, midnight, umber, clay, dune] }
 
   # فونت‌ها: «family» همان چیزی است که روی وب رندر می‌شود.
   # «brandFont» فونت اصلی برند در فایل‌های طراحی است که لایسنس وب ندارد (ببین فصل تایپوگرافی).
@@ -125,17 +153,36 @@ tokens:
         durations: { fast: 150, base: 300, slow: 600 }   # میلی‌ثانیه
         placeholder: true
 
-  logos:                         # از Brand_Assets_00/Logotype
-    - id: wordmark
+  logos:
+    - id: wordmark                  # از Brand_Assets_00/Logotype
       name: { fa: "لوگوتایپ", en: "Wordmark" }
-      files: { svg: assets/logo/wordmark.svg }
+      files: { svg: assets/logo/wordmark-sand.svg }
+      pattern: assets/logo/wordmark-{color}.svg
+      variants:                     # زبانه‌های کارت لوگو: رنگ لوگو روی رنگ زمینه
+        - { color: sand, on: midnight }
+        - { color: paper, on: ink }
+        - { color: umber, on: paper }
+        - { color: midnight, on: sand }
+      pairs: [sand@midnight, clay@midnight, paper@ink, dune@umber, sand@umber, midnight@sand, umber@paper, ink@dune, midnight@clay]
       minSize: { px: 120, mm: 25 }
-      clearSpace: "1x"           # x = ارتفاع حرف A
-    - id: wordmark-umber
-      name: { fa: "لوگوتایپ روی زمینه‌ی روشن", en: "Wordmark on light" }
-      files: { svg: assets/logo/wordmark-umber.svg }
-      minSize: { px: 120, mm: 25 }
-      clearSpace: "1x"
+      clearSpace: "1x"              # x = ارتفاع حرف A
+    - id: symbol
+      name: { fa: "نشانه (AX)", en: "Symbol (AX)" }
+      files: { svg: assets/logo/symbol-sand.svg }
+      pattern: assets/logo/symbol-{color}.svg
+      variants:
+        - { color: sand, on: midnight }
+        - { color: clay, on: ink }
+        - { color: midnight, on: sand }
+        - { color: umber, on: paper }
+      minSize: { px: 24, mm: 6 }
+      clearSpace: "0.5x"
+      placeholder: true             # پیشنهاد Claude: «A» و «X» خود لوگوتایپ، کنار هم
+    - id: app-icon
+      name: { fa: "آیکن اپ و فاوآیکن", en: "App icon & favicon" }
+      files: { svg: assets/logo/app-icon.svg }
+      minSize: { px: 16 }
+      placeholder: true
 
   materials:                     # برای فصل 3D — همه placeholder
     - id: matte-midnight
@@ -200,13 +247,13 @@ tokens:
       placeholder: true
 
 # ترتیب فصل‌ها برای این برند (تصمیم امین: قابل تغییر برای هر برند)
-chapters: [intro, strategy, language, logo, color, typography, motion, layout, 3d, resources]
+chapters: [intro, strategy, language, logo, color, typography, motion, layout, photography, illustration, iconography, 3d, applications, tools, resources]
 
 parts:                           # گروه‌بندی سایدبار
   - { title: { fa: "برند", en: "Brand" },           chapters: [intro, strategy, language] }
   - { title: { fa: "هویت بصری", en: "Visual identity" }, chapters: [logo, color, typography, motion, layout] }
-  - { title: { fa: "سه‌بعدی", en: "3D" },           chapters: [3d] }
-  - { title: { fa: "منابع", en: "Resources" },      chapters: [resources] }
+  - { title: { fa: "تصویر", en: "Imagery" },        chapters: [photography, illustration, iconography, 3d] }
+  - { title: { fa: "کاربرد", en: "In use" },        chapters: [applications, tools, resources] }
 
 ai:                              # مستقیم وارد brand.md و brand.fa.md می‌شود
   directives:
@@ -220,5 +267,5 @@ ai:                              # مستقیم وارد brand.md و brand.fa.md
       en: "In Persian text use ZWNJ, Persian digits and Persian punctuation (، ؛ ؟ « »)."
     - fa: "متن فارسی را justify نکن و کشیده (ـ) اضافه نکن."
       en: "Do not justify Persian text and never insert tatweel (ـ)."
-    - fa: "هر بخشی که با «جای خالی» علامت خورده هنوز نهایی نیست؛ از آن نقل نکن."
-      en: "Anything marked “placeholder” is not final; do not quote it as fact."
+    - fa: "هر بخشی که با «جای خالی» یا «پیشنهاد» علامت خورده هنوز تأیید نهایی امین را ندارد؛ آن را قطعی نقل نکن."
+      en: "Anything marked “placeholder” or “proposal” is not yet approved; do not quote it as final."

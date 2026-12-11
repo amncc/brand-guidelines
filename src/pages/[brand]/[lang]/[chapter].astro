@@ -1,6 +1,6 @@
 ---
 import Guide from '../../../layouts/Guide.astro';
-import { chapterList, listBrands, loadBrand, loadChapter } from '../../../lib/brand';
+import { chapterList, hexOf, listBrands, loadBrand, loadChapter } from '../../../lib/brand';
 import { renderChapter } from '../../../lib/markdown';
 import { t, type Lang } from '../../../lib/i18n';
 import { chapterUrl } from '../../../lib/paths';
@@ -21,19 +21,24 @@ const i = b.chapters.indexOf(id);
 const prev = i > 0 ? list[i - 1] : null;
 const next = i < list.length - 1 ? list[i + 1] : null;
 const nf = new Intl.NumberFormat(lang === 'fa' ? 'fa-IR' : 'en', { minimumIntegerDigits: 2, useGrouping: false });
+const pairs = b.theme.hero ?? [b.theme.cover.colors ?? []];
+const hero = (pairs[i % pairs.length] ?? []).map((c) => hexOf(b, c)).join(',');
+const arrow = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
 ---
-<Guide b={b} lang={lang} chapter={id} title={ch.title}>
+<Guide b={b} lang={lang} chapter={id} title={ch.title} sections={r.sections}>
   <article class="chapter" data-chapter={id}>
-    <header class="ch-head">
-      <p class="ch-num">{nf.format(i + 1)}</p>
-      <h1 class="ch-title"><span class="mask"><span>{ch.title}</span></span></h1>
-      {r.sections.length > 1 && <nav class="ch-toc" aria-label={ch.title}><ol>{r.sections.map((s) => <li><a href={`#${s.id}`}>{s.title}</a></li>)}</ol></nav>}
+    <header class="hero">
+      <canvas class="dither hero-media" data-dither={hero} data-seed={i + 3} data-animate aria-hidden="true"></canvas>
+      <div class="hero-inner">
+        <p class="hero-num">{nf.format(i + 1)}</p>
+        <h1 class="hero-title"><span class="mask"><span>{ch.title}</span></span></h1>
+      </div>
     </header>
-    {ch.fallbackFrom && <p class="untranslated"><span class="ph-badge">{t(lang, 'untranslated')}</span> {t(lang, 'untranslatedNote')}</p>}
+    {ch.fallbackFrom && <p class="untranslated"><span class="badge">{t(lang, 'untranslated')}</span> {t(lang, 'untranslatedNote')}</p>}
     <div class="ch-body" lang={ch.lang} dir={ch.lang === 'fa' ? 'rtl' : 'ltr'} set:html={r.html} />
-    <nav class="pager">
-      {prev ? <a class="prev" href={chapterUrl(b.brand.id, lang, prev.id)}><small>{t(lang, 'prev')}</small><span>{prev.title}</span></a> : <span></span>}
-      {next && <a class="next" href={chapterUrl(b.brand.id, lang, next.id)}><small>{t(lang, 'next')}</small><span>{next.title}</span></a>}
+    <nav class="pager" aria-label={t(lang, 'chapters')}>
+      {prev ? <a class="pg pg-prev" href={chapterUrl(b.brand.id, lang, prev.id)}><span class="pg-n">{nf.format(i)}</span><span class="pg-t">{prev.title}</span><span class="pg-a" set:html={arrow} /></a> : <span class="pg pg-empty"></span>}
+      {next ? <a class="pg pg-next" href={chapterUrl(b.brand.id, lang, next.id)}><span class="pg-n">{nf.format(i + 2)}</span><span class="pg-t">{next.title}</span><span class="pg-a" set:html={arrow} /></a> : <span class="pg pg-empty"></span>}
     </nav>
   </article>
 </Guide>

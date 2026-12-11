@@ -1,103 +1,376 @@
-// تعامل‌های سمت مرورگر — بدون فریم‌ورک، فقط وقتی عنصرش در صفحه هست اجرا می‌شود.
+// تعامل‌های سمت مرورگر — بدون فریم‌ورک؛ هر بخش فقط وقتی عنصرش در صفحه هست کار می‌کند.
 const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector<T>(s) as T | null;
 const $$ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => Array.from(r.querySelectorAll<T>(s));
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const root = document.documentElement;
+const body = document.body;
+const LANG = body.dataset.lang ?? 'fa';
+const RTL = root.dir === 'rtl';
 
-// ── ظاهر شدن با اسکرول ──
-const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -12% 0px' });
+// ───────── ظاهر شدن با اسکرول ─────────
+const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
 $$('.reveal').forEach((el) => io.observe(el));
 
-// ── کپی ──
+// ───────── کپی ─────────
 async function copyText(s: string) {
   try { await navigator.clipboard.writeText(s); return true; }
-  catch { const ta = document.createElement('textarea'); ta.value = s; document.body.append(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return ok; }
+  catch { const ta = document.createElement('textarea'); ta.value = s; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.append(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return ok; }
+}
+function flash(btn: HTMLElement) {
+  btn.classList.add('done');
+  const tgt = $('.tile-copy', btn) ?? (btn.matches('.chip, .btn') && !btn.querySelector('svg') ? btn : null);
+  const prev = tgt?.textContent;
+  if (tgt && btn.dataset.done) tgt.textContent = btn.dataset.done;
+  setTimeout(() => { btn.classList.remove('done'); if (tgt && prev != null) tgt.textContent = prev; }, 1400);
 }
 document.addEventListener('click', async (ev) => {
   const btn = (ev.target as Element).closest<HTMLElement>('[data-copy],[data-copy-svg]');
   if (!btn) return;
   let value = btn.dataset.copy ?? '';
   if (btn.dataset.copySvg) value = await fetch(btn.dataset.copySvg).then((r) => r.text()).catch(() => btn.dataset.copySvg!);
-  if (await copyText(value)) {
-    const label = btn.textContent; btn.classList.add('done');
-    if (!btn.classList.contains('ess-color')) btn.textContent = btn.dataset.done ?? '✓';
-    setTimeout(() => { btn.classList.remove('done'); if (!btn.classList.contains('ess-color')) btn.textContent = label; }, 1400);
-  }
+  if (await copyText(value)) flash(btn);
 });
 
-// ── سوییچ HEX/RGB/CMYK ──
+// ───────── سوییچ HEX/RGB/CMYK ─────────
 $$('[data-palette]').forEach((p) => {
   $$<HTMLButtonElement>('[data-fmt-btn]', p).forEach((b) => b.addEventListener('click', () => {
-    const f = b.dataset.fmtBtn!;
+    const f = b.dataset.fmtBtn as 'hex' | 'rgb' | 'cmyk';
     $$('[data-fmt-btn]', p).forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-    $$('[data-fmt]', p).forEach((x) => (x.hidden = x.dataset.fmt !== f));
+    $$('.tile', p).forEach((tile) => {
+      const v = tile.dataset[f] ?? '';
+      tile.dataset.copy = v;
+      const out = $('[data-val]', tile); if (out) out.textContent = f === 'hex' ? v : `${f.toUpperCase()} ${v}`;
+    });
   }));
 });
 
-// ── Type tester ──
-$$('[data-tester]').forEach((t) => {
-  const r = $<HTMLInputElement>('[data-size]', t)!; const o = $('[data-size-out]', t)!;
-  const set = () => { t.style.setProperty('--tsize', r.value + 'px'); o.textContent = r.value + 'px'; };
-  r.addEventListener('input', set); set();
+// ───────── تب‌های عمومی ─────────
+$$('[data-tabs]').forEach((box) => {
+  const tabs = $$<HTMLButtonElement>('[data-tab]', box).filter((t) => t.closest('[data-tabs]') === box);
+  const panels = $$('[data-tab-panel]', box).filter((p) => p.closest('[data-tabs]') === box);
+  tabs.forEach((tab) => tab.addEventListener('click', () => {
+    tabs.forEach((x) => x.setAttribute('aria-selected', String(x === tab)));
+    panels.forEach((p) => (p.hidden = p.dataset.tabPanel !== tab.dataset.tab));
+    paintDithers(box);
+  }));
 });
 
-// ── پیش‌نمایش easing ──
+// ───────── Type tester ─────────
+$$('[data-tester]').forEach((t) => {
+  const size = $<HTMLInputElement>('[data-size]', t)!; const sOut = $('[data-size-out]', t)!;
+  const wgt = $<HTMLInputElement>('[data-weight]', t)!; const wOut = $('[data-weight-out]', t)!;
+  const text = $('[data-tester-text]', t)!;
+  let edited = false; text.addEventListener('input', () => (edited = true));
+  const set = () => {
+    t.style.setProperty('--tsize', size.value + 'px'); sOut.textContent = size.value;
+    t.style.setProperty('--tw', wgt.value); wOut.textContent = wgt.value;
+  };
+  size.addEventListener('input', set); wgt.addEventListener('input', set); set();
+  $$<HTMLButtonElement>('[data-tfont]', t).forEach((b) => b.addEventListener('click', () => {
+    $$('[data-tfont]', t).forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    const ar = b.dataset.tscript === 'arabic';
+    text.style.fontFamily = b.dataset.tfont!;
+    text.lang = ar ? 'fa' : 'en'; text.dir = ar ? 'rtl' : 'ltr';
+    const prevScript = t.dataset.script ?? (ar ? 'latin' : 'arabic');
+    if (!edited || prevScript !== b.dataset.tscript) { text.textContent = b.dataset.tsample ?? ''; edited = false; }
+    t.dataset.script = b.dataset.tscript;
+    const [lo, hi] = (b.dataset.tw ?? '400,400').split(',');
+    wgt.min = lo; wgt.max = hi; wgt.value = String(Math.min(Math.max(+wgt.value, +lo), +hi)); set();
+  }));
+});
+
+// ───────── easing ─────────
 $$('[data-easing]').forEach((e) => {
   const play = () => { e.classList.remove('playing'); void e.offsetWidth; e.classList.add('playing'); };
   $('[data-play]', e)?.addEventListener('click', play);
-  if (!reduced) new IntersectionObserver((es, ob) => { if (es[0].isIntersecting) { play(); ob.disconnect(); } }, { threshold: .6 }).observe(e);
+  if (!reduced) new IntersectionObserver((es, ob) => { if (es[0].isIntersecting) { play(); ob.disconnect(); } }, { threshold: .5 }).observe(e);
 });
 
-// ── کشوها: Essentials و منوی موبایل ──
-const ess = $('#essentials'); const side = $('#sidebar'); const scrim = $('[data-scrim]');
-const menuBtn = $('[data-menu]'); const essBtn = $('[data-ess-open]');
-function closeAll() {
-  if (ess) ess.hidden = true; side?.classList.remove('open'); if (scrim) scrim.hidden = true;
-  essBtn?.setAttribute('aria-expanded', 'false'); menuBtn?.setAttribute('aria-expanded', 'false');
-}
-essBtn?.addEventListener('click', () => { closeAll(); ess!.hidden = false; scrim!.hidden = false; essBtn.setAttribute('aria-expanded', 'true'); $<HTMLElement>('[data-ess-close]')?.focus(); });
-menuBtn?.addEventListener('click', () => { const open = !side!.classList.contains('open'); closeAll(); if (open) { side!.classList.add('open'); scrim!.hidden = false; menuBtn.setAttribute('aria-expanded', 'true'); } });
-$('[data-ess-close]')?.addEventListener('click', closeAll);
-scrim?.addEventListener('click', closeAll);
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeAll(); });
+// ───────── دموهای حرکت ─────────
+$$('[data-demo]').forEach((d) => {
+  const play = () => {
+    if (d.classList.contains('demo-toggle')) { d.classList.toggle('on'); return; }
+    d.classList.remove('play'); void d.offsetWidth; d.classList.add('play');
+  };
+  d.addEventListener('click', play);
+  d.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); play(); } });
+  if (!reduced) new IntersectionObserver((es, ob) => { if (es[0].isIntersecting) { setTimeout(play, 250); ob.disconnect(); } }, { threshold: .6 }).observe(d);
+});
 
-// ── سوییچ زبان با حفظ لنگر فعلی ──
+// ───────── گرید چیدمان ─────────
+$$('[data-lg]').forEach((g) => {
+  const b = $<HTMLButtonElement>('[data-grid-toggle]', g);
+  b?.addEventListener('click', () => { const off = g.classList.toggle('grid-off'); b.setAttribute('aria-pressed', String(!off)); });
+});
+
+// ───────── سایدبار، کشوی Essentials، اسکریم ─────────
+const side = $('#sidebar'); const ess = $('#essentials'); const scrim = $('[data-scrim]');
+const essBtn = $('[data-ess-open]'); const sideOpen = $('[data-side-open]');
+const mobile = () => matchMedia('(max-width: 960px)').matches;
+function closeDrawers() {
+  side?.classList.remove('open'); sideOpen?.setAttribute('aria-expanded', 'false');
+  if (ess) { ess.classList.remove('open'); ess.inert = true; } essBtn?.setAttribute('aria-expanded', 'false');
+  if (scrim) scrim.hidden = true;
+}
+essBtn?.addEventListener('click', () => {
+  const open = !ess!.classList.contains('open'); closeDrawers();
+  if (open) { ess!.classList.add('open'); ess!.inert = false; scrim!.hidden = false; essBtn.setAttribute('aria-expanded', 'true'); $<HTMLElement>('[data-ess-close]')?.focus(); }
+});
+$('[data-ess-close]')?.addEventListener('click', () => { closeDrawers(); essBtn?.focus(); });
+sideOpen?.addEventListener('click', () => {
+  if (!mobile() && root.classList.contains('side-hidden')) { setSideHidden(false); return; }
+  const open = !side!.classList.contains('open'); closeDrawers();
+  if (open) { side!.classList.add('open'); scrim!.hidden = false; sideOpen.setAttribute('aria-expanded', 'true'); }
+});
+function setSideHidden(h: boolean) {
+  root.classList.toggle('side-hidden', h);
+  try { localStorage.setItem('side-hidden', h ? '1' : '0'); } catch { /* حالت خصوصی */ }
+}
+$('[data-side-toggle]')?.addEventListener('click', () => { if (mobile()) closeDrawers(); else setSideHidden(true); });
+scrim?.addEventListener('click', closeDrawers);
+side?.addEventListener('click', (e) => { if (mobile() && (e.target as Element).closest('a[href^="#"]')) closeDrawers(); });
+
+// ───────── جست‌وجو ─────────
+type Entry = { c: string; ct: string; s?: string; st?: string; x: string; u: string };
+const search = $('[data-search]'); const sInput = $<HTMLInputElement>('[data-search-input]'); const sRes = $('[data-search-results]');
+let index: Entry[] | null = null; let sel = 0; let lastFocus: HTMLElement | null = null;
+const norm = (s: string) => s.toLowerCase().replace(/[يى]/g, 'ی').replace(/ك/g, 'ک').replace(/[ً-ْ‌]/g, '').replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
+async function loadIndex() {
+  if (index) return index;
+  try { index = await fetch(`${body.dataset.base}${body.dataset.brand}/${LANG}/search.json`).then((r) => r.json()); }
+  catch { index = []; }
+  return index!;
+}
+function escHtml(s: string) { return s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!)); }
+function snippet(text: string, q: string) {
+  const n = norm(text); const i = n.indexOf(q);
+  if (i < 0) return escHtml(text.slice(0, 110));
+  const a = Math.max(0, i - 40);
+  return (a ? '…' : '') + escHtml(text.slice(a, i)) + '<mark>' + escHtml(text.slice(i, i + q.length)) + '</mark>' + escHtml(text.slice(i + q.length, i + q.length + 70));
+}
+async function runSearch() {
+  const q = norm(sInput!.value.trim()); const idx = await loadIndex();
+  sRes!.innerHTML = '';
+  if (!q) return;
+  const words = q.split(/\s+/);
+  const hits = idx.map((e) => {
+    const ct = norm(e.ct), st = norm(e.st ?? ''), x = norm(e.x); const all = `${ct} ${st} ${x}`;
+    if (!words.every((w) => all.includes(w))) return null;
+    return { e, score: words.reduce((s, w) => s + (st.includes(w) ? 6 : 0) + (ct.includes(w) ? 4 : 0) + Math.min(3, x.split(w).length - 1), 0) };
+  }).filter(Boolean).sort((a, b) => b!.score - a!.score).slice(0, 12) as { e: Entry }[];
+  sRes!.innerHTML = hits.map(({ e }, i) => `<li><a href="${e.u}" aria-selected="${i === 0}"><b>${escHtml(e.st ? `${e.ct} / ${e.st}` : e.ct)}</b><small>${snippet(e.x, words[0])}</small></a></li>`).join('');
+  sel = 0;
+}
+function openSearch() {
+  if (!search) return; lastFocus = document.activeElement as HTMLElement;
+  closeDrawers(); search.hidden = false; sInput!.focus(); sInput!.select(); loadIndex();
+}
+function closeSearch() { if (!search || search.hidden) return; search.hidden = true; lastFocus?.focus(); }
+$$('[data-search-open]').forEach((b) => b.addEventListener('click', openSearch));
+search?.addEventListener('click', (e) => { if (e.target === search) closeSearch(); });
+sInput?.addEventListener('input', runSearch);
+sInput?.addEventListener('keydown', (e) => {
+  const links = $$<HTMLAnchorElement>('a', sRes!);
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault(); if (!links.length) return;
+    sel = (sel + (e.key === 'ArrowDown' ? 1 : -1) + links.length) % links.length;
+    links.forEach((l, i) => l.setAttribute('aria-selected', String(i === sel))); links[sel].scrollIntoView({ block: 'nearest' });
+  } else if (e.key === 'Enter' && links[sel]) { e.preventDefault(); closeSearch(); location.href = links[sel].href; }
+});
+sRes?.addEventListener('click', (e) => { if ((e.target as Element).closest('a')) closeSearch(); });
+
+// ───────── لایت‌باکس ─────────
+const lb = $('[data-lightbox]'); const lbImg = lb ? $<HTMLImageElement>('img', lb)! : null;
+document.addEventListener('click', (e) => {
+  const b = (e.target as Element).closest<HTMLElement>('[data-lb]');
+  if (!b || !lb) return;
+  lbImg!.src = b.dataset.lb!; lbImg!.alt = $('img', b)?.getAttribute('alt') ?? '';
+  lb.hidden = false; $<HTMLElement>('[data-lb-close]', lb)?.focus();
+});
+const closeLb = () => { if (lb && !lb.hidden) { lb.hidden = true; lbImg!.removeAttribute('src'); } };
+lb?.addEventListener('click', (e) => { if (e.target === lb || (e.target as Element).closest('[data-lb-close]')) closeLb(); });
+
+// ───────── کلیدها ─────────
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') { closeSearch(); closeLb(); closeDrawers(); return; }
+  const tag = (e.target as HTMLElement).tagName;
+  const typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target as HTMLElement).isContentEditable;
+  if (!typing && (e.key === '/' || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k'))) { e.preventDefault(); openSearch(); }
+});
+
+// ───────── Scrollspy ─────────
+const spyLinks = $$<HTMLAnchorElement>('.sub a[data-spy]');
+if (spyLinks.length) {
+  const targets = spyLinks.map((a) => document.getElementById(a.dataset.spy!)).filter(Boolean) as HTMLElement[];
+  const update = () => {
+    const y = innerHeight * 0.3; let cur = targets[0];
+    for (const t of targets) if (t.getBoundingClientRect().top <= y) cur = t;
+    spyLinks.forEach((a) => a.classList.toggle('active', a.dataset.spy === cur?.id));
+  };
+  let raf = 0; addEventListener('scroll', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(update); }, { passive: true }); update();
+}
+
+// ───────── سوییچ زبان با حفظ لنگر ─────────
 $<HTMLAnchorElement>('[data-lang-switch]')?.addEventListener('click', (e) => {
   const a = e.currentTarget as HTMLAnchorElement;
   if (location.hash) { e.preventDefault(); location.href = a.href.split('#')[0] + location.hash; }
 });
 
-// ── ویوور 3D: فقط وقتی لازم است بارگذاری می‌شود ──
+// ───────── ویوور 3D ─────────
 if ($('model-viewer')) import('@google/model-viewer');
 
-// ── کاور دیتر (Bayer 4×4) — سبک: بوم کوچک که با pixelated بزرگ می‌شود ──
-const cv = $<HTMLCanvasElement>('canvas[data-dither]');
-if (cv) {
-  const cols = (cv.dataset.dither ?? '').split(',').filter(Boolean);
-  const hex = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
-  const [c0, c1] = [hex(cols[0] ?? '#000000'), hex(cols[1] ?? '#ffffff')];
-  const B = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + .5) / 16);
-  const ctx = cv.getContext('2d')!; const PX = 4;
-  let w = 0, h = 0, img: ImageData, visible = true, t0 = performance.now();
-  const size = () => { w = Math.ceil(cv.clientWidth / PX); h = Math.ceil(cv.clientHeight / PX); cv.width = w; cv.height = h; img = ctx.createImageData(w, h); };
-  const draw = (time: number) => {
-    const tt = (time - t0) / 1000;
-    const cx = w * (0.72 + Math.sin(tt * .15) * .08), cy = h * (0.35 + Math.cos(tt * .11) * .1);
-    const R = Math.max(w, h) * .75; const d = img.data;
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-      const dist = Math.hypot((x - cx) * .8, y - cy) / R;
-      const g = Math.max(0, 1 - dist) ** 1.6 * (0.9 + 0.1 * Math.sin(x * .05 + tt * .4));
-      const on = g > B[(y & 3) * 4 + (x & 3)];
-      const c = on ? c1 : c0; const i = (y * w + x) * 4;
-      d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = 255;
+// ═════════ دیتر: یک موتور برای هیرو، کاور، پترن‌ها و ابزار ═════════
+// نویز مقداری + دامین‌وارپ (چرخش) + ماتریس Bayer 8×8 بین رنگ‌های پشت‌سرهم.
+const BAYER8 = (() => {
+  const m = [0, 32, 8, 40, 2, 34, 10, 42, 48, 16, 56, 24, 50, 18, 58, 26, 12, 44, 4, 36, 14, 46, 6, 38, 60, 28, 52, 20, 62, 30, 54, 22, 3, 35, 11, 43, 1, 33, 9, 41, 51, 19, 59, 27, 49, 17, 57, 25, 15, 47, 7, 39, 13, 45, 5, 37, 63, 31, 55, 23, 61, 29, 53, 21];
+  return Float32Array.from(m, (v) => (v + 0.5) / 64);
+})();
+const hexRgb = (h: string) => [1, 3, 5].map((i) => parseInt(h.trim().slice(i, i + 2), 16));
+function hash(x: number, y: number, s: number) { let h = (x * 374761393 + y * 668265263 + s * 2147483647) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967295; }
+function vnoise(x: number, y: number, s: number) {
+  const xi = Math.floor(x), yi = Math.floor(y); const xf = x - xi, yf = y - yi;
+  const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+  const a = hash(xi, yi, s), b = hash(xi + 1, yi, s), c = hash(xi, yi + 1, s), d = hash(xi + 1, yi + 1, s);
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+}
+function fbm(x: number, y: number, s: number) { let f = 0, a = 0.5; for (let o = 0; o < 4; o++) { f += a * vnoise(x, y, s + o * 13); x = x * 2.03 + 17.1; y = y * 2.03 + 3.7; a *= 0.5; } return f / 0.9375; }
+
+type DitherOpts = { colors: number[][]; seed: number; scale: number; swirl: number; t: number; contrast: number; light: number; rtl: boolean; shade?: number; gamma: number; lum?: Float32Array | null };
+function renderDither(img: ImageData, o: DitherOpts) {
+  const { width: w, height: h, data } = img; const n = o.colors.length; const k = o.scale * 3 / Math.max(w, h);
+  const sw = o.swirl * 2.6; const t = o.t;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    let g: number;
+    if (o.lum) g = o.lum[y * w + x];
+    else {
+      const px = x * k, py = y * k;
+      const qx = fbm(px + t * 0.07, py, o.seed), qy = fbm(px + 5.2, py + 1.3 - t * 0.05, o.seed + 7);
+      g = fbm(px + sw * qx + t * 0.03, py + sw * qy, o.seed + 31);
+      // کنتراست بالا: ناحیه‌های تخت بزرگ + لبه‌های دیتر، نه خاکستری یکنواخت
+      g = (g - 0.5) * o.contrast + 0.5;
+      // نور نرم از گوشه‌ی بالای انتهای خط، برای عمق
+      const lx = o.rtl ? x / w : 1 - x / w;
+      g = g * (1 - o.light) + o.light * (1 - Math.hypot(lx * 0.9, y / h * 1.1) / 1.4);
+      // گوشه‌ی پایین شروع خط (جای تیتر) تیره‌تر می‌شود تا تیتر خوانا بماند
+      if (o.shade) { const sx = o.rtl ? 1 - x / w : x / w; const dk = Math.max(0, 1 - Math.hypot(sx * 0.8, 1 - y / h) / 0.95); g *= 1 - o.shade * dk; }
+      g = Math.min(1, Math.max(0, g));
+      g = g * g * (3 - 2 * g);
+      if (o.gamma !== 1) g = Math.pow(g, o.gamma);
     }
-    ctx.putImageData(img, 0, 0);
-  };
-  size(); draw(t0);
-  addEventListener('resize', () => { size(); draw(performance.now()); });
-  if (!reduced) {
-    new IntersectionObserver((es) => (visible = es[0].isIntersecting)).observe(cv);
-    let last = 0;
-    const loop = (time: number) => { if (visible && !document.hidden && time - last > 66) { draw(time); last = time; } requestAnimationFrame(loop); };
+    const v = g * (n - 1); let lo = Math.floor(v); if (lo >= n - 1) lo = n - 2;
+    const c = (v - lo) > BAYER8[(y & 7) * 8 + (x & 7)] ? o.colors[lo + 1] : o.colors[Math.max(lo, 0)];
+    const i = (y * w + x) * 4; data[i] = c[0]; data[i + 1] = c[1]; data[i + 2] = c[2]; data[i + 3] = 255;
+  }
+}
+
+type DState = { cv: HTMLCanvasElement; ctx: CanvasRenderingContext2D; img?: ImageData; opts: DitherOpts; px: number; visible: boolean; animate: boolean };
+const dithers = new Map<HTMLCanvasElement, DState>();
+function sizeDither(s: DState) {
+  const w = Math.max(8, Math.ceil(s.cv.clientWidth / s.px)), h = Math.max(8, Math.ceil(s.cv.clientHeight / s.px));
+  if (!s.cv.clientWidth) return false;
+  if (s.cv.width !== w || s.cv.height !== h || !s.img) { s.cv.width = w; s.cv.height = h; s.img = s.ctx.createImageData(w, h); }
+  return true;
+}
+function drawDither(s: DState) { if (!sizeDither(s)) return; renderDither(s.img!, s.opts); s.ctx.putImageData(s.img!, 0, 0); }
+function paintDithers(scope: ParentNode = document) { $$<HTMLCanvasElement>('canvas.dither', scope).forEach((cv) => { const s = dithers.get(cv); if (s) drawDither(s); }); }
+
+$$<HTMLCanvasElement>('canvas.dither[data-dither]').forEach((cv) => {
+  const colors = (cv.dataset.dither ?? '').split(',').filter(Boolean).map(hexRgb);
+  if (colors.length < 2) colors.push([255, 255, 255]);
+  const big = cv.classList.contains('hero-media') || cv.classList.contains('cover-media');
+  const s: DState = { cv, ctx: cv.getContext('2d')!, px: big ? 5 : 3, visible: false, animate: cv.hasAttribute('data-animate') && !reduced,
+    opts: { colors, seed: +(cv.dataset.seed ?? 1), scale: +(cv.dataset.scale ?? (big ? 0.9 : 1.5)), swirl: 0.6, t: 0, contrast: big ? 2.3 : 2.0, light: big ? 0.35 : 0.25, rtl: RTL, shade: +(cv.dataset.shade ?? (big ? 0.85 : 0)), gamma: +(cv.dataset.gamma ?? (big ? 1.35 : 1)) } };
+  dithers.set(cv, s);
+});
+if (dithers.size) {
+  const vis = new IntersectionObserver((es) => es.forEach((e) => { const s = dithers.get(e.target as HTMLCanvasElement)!; s.visible = e.isIntersecting; if (e.isIntersecting && !s.img) drawDither(s); }), { rootMargin: '200px' });
+  dithers.forEach((s) => vis.observe(s.cv));
+  let rt = 0; addEventListener('resize', () => { clearTimeout(rt); rt = window.setTimeout(() => dithers.forEach((s) => { s.img = undefined; if (s.visible) drawDither(s); }), 150); });
+  if ([...dithers.values()].some((s) => s.animate)) {
+    let last = 0; const t0 = performance.now();
+    const loop = (time: number) => {
+      if (!document.hidden && time - last > 90) {
+        last = time;
+        dithers.forEach((s) => { if (s.animate && s.visible) { s.opts.t = (time - t0) / 1000; drawDither(s); } });
+      }
+      requestAnimationFrame(loop);
+    };
     requestAnimationFrame(loop);
   }
 }
+
+// ───────── سازنده‌ی پترن دیتر ─────────
+$$('[data-maker]').forEach((m) => {
+  const cv = $<HTMLCanvasElement>('.mk-canvas', m)!; const ctx = cv.getContext('2d')!;
+  const swirl = $<HTMLInputElement>('[data-mk-swirl]', m)!; const dens = $<HTMLInputElement>('[data-mk-density]', m)!;
+  const src = $<HTMLSelectElement>('[data-mk-src]', m)!; const file = $<HTMLInputElement>('[data-mk-file]', m)!;
+  let colors = ($('[data-mk-pair][aria-pressed="true"]', m)?.dataset.mkPair ?? '#000000,#ffffff').split(',').map(hexRgb);
+  let aspect = $('[data-mk-aspect][aria-pressed="true"]', m)?.dataset.mkAspect ?? '4/5';
+  let seed = 3; let photo: HTMLImageElement | null = null;
+  const dims = (across: number) => { const [a, b] = aspect.split('/').map(Number); return [across, Math.max(4, Math.round(across * b / a))]; };
+  function lumFor(w: number, h: number) {
+    if (src.value !== 'file' || !photo) return null;
+    const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d')!;
+    const r = Math.max(w / photo.width, h / photo.height); const pw = photo.width * r, ph = photo.height * r;
+    x.drawImage(photo, (w - pw) / 2, (h - ph) / 2, pw, ph);
+    const d = x.getImageData(0, 0, w, h).data; const out = new Float32Array(w * h);
+    for (let i = 0; i < out.length; i++) out[i] = Math.min(1, Math.max(0, ((0.2126 * d[i * 4] + 0.7152 * d[i * 4 + 1] + 0.0722 * d[i * 4 + 2]) / 255 - 0.5) * (1 + +swirl.value / 60) + 0.5));
+    return out;
+  }
+  function render(target: HTMLCanvasElement, across: number) {
+    const [w, h] = dims(across); target.width = w; target.height = h;
+    const c = target.getContext('2d')!; const img = c.createImageData(w, h);
+    renderDither(img, { colors, seed, scale: 1.3, swirl: +swirl.value / 100, t: seed * 3.1, contrast: 2.0, light: 0.2, rtl: false, gamma: 1, lum: lumFor(w, h) });
+    c.putImageData(img, 0, 0);
+  }
+  const draw = () => { render(cv, +dens.value); $$('[data-out]', m).forEach((o) => { const inp = o.previousElementSibling as HTMLInputElement; o.textContent = inp.value; }); cv.style.aspectRatio = aspect; };
+  swirl.addEventListener('input', draw); dens.addEventListener('input', draw);
+  $$<HTMLButtonElement>('[data-mk-pair]', m).forEach((b) => b.addEventListener('click', () => { $$('[data-mk-pair]', m).forEach((x) => x.setAttribute('aria-pressed', String(x === b))); colors = b.dataset.mkPair!.split(',').map(hexRgb); draw(); }));
+  $$<HTMLButtonElement>('[data-mk-aspect]', m).forEach((b) => b.addEventListener('click', () => { $$('[data-mk-aspect]', m).forEach((x) => x.setAttribute('aria-pressed', String(x === b))); aspect = b.dataset.mkAspect!; draw(); }));
+  $('[data-mk-shuffle]', m)?.addEventListener('click', () => { seed = Math.floor(Math.random() * 9999); draw(); });
+  src.addEventListener('change', () => { if (src.value === 'file') file.click(); else draw(); });
+  file.addEventListener('change', () => {
+    const f = file.files?.[0]; if (!f) { src.value = 'flow'; return; }
+    const im = new Image(); im.onload = () => { photo = im; draw(); }; im.src = URL.createObjectURL(f);
+  });
+  $('[data-mk-download]', m)?.addEventListener('click', () => {
+    const small = document.createElement('canvas'); render(small, +dens.value);
+    const scale = Math.max(1, Math.floor(2400 / small.width));
+    const out = document.createElement('canvas'); out.width = small.width * scale; out.height = small.height * scale;
+    const o = out.getContext('2d')!; o.imageSmoothingEnabled = false; o.drawImage(small, 0, 0, out.width, out.height);
+    const a = document.createElement('a'); a.download = `${body.dataset.brand}-pattern-${seed}.png`; a.href = out.toDataURL('image/png'); a.click();
+  });
+  ctx.imageSmoothingEnabled = false; draw();
+});
+
+// ───────── سازنده‌ی امضای ایمیل ─────────
+$$('[data-signature]').forEach((s) => {
+  const prev = $('[data-sig-preview]', s)!;
+  const val = (k: string) => ($<HTMLInputElement>(`[data-sig="${k}"]`, s)?.value ?? '').trim();
+  const logo = new URL(s.dataset.logo!, location.href).href;
+  const e = escHtml;
+  const build = () => {
+    const font = `'${s.dataset.font}', Arial, sans-serif`; const ink = s.dataset.ink; const acc = s.dataset.color;
+    const fa = /[؀-ۿ]/.test(val('name') + val('title'));
+    const dir = fa ? 'rtl' : 'ltr'; const al = fa ? 'right' : 'left';
+    const site = val('site'); const mail = val('email');
+    return `<table cellpadding="0" cellspacing="0" border="0" dir="${dir}" style="font-family:${font};color:${ink};font-size:13px;line-height:1.5;text-align:${al}"><tr>
+<td style="padding-${fa ? 'left' : 'right'}:14px;border-${fa ? 'left' : 'right'}:2px solid ${acc};vertical-align:middle"><img src="${logo}" width="120" alt="AminXDesign" style="display:block;width:120px;height:auto"></td>
+<td style="padding-${fa ? 'right' : 'left'}:14px;vertical-align:middle"><div style="font-size:15px;font-weight:600">${e(val('name'))}</div><div style="color:${acc}">${e(val('title'))}</div>
+<div style="margin-top:6px"><a href="mailto:${e(mail)}" style="color:${ink};text-decoration:none" dir="ltr">${e(mail)}</a></div>${val('phone') ? `<div dir="ltr" style="text-align:${al}">${e(val('phone'))}</div>` : ''}
+${site ? `<div><a href="https://${e(site.replace(/^https?:\/\//, ''))}" style="color:${acc};text-decoration:none" dir="ltr">${e(site)}</a></div>` : ''}</td></tr></table>`;
+  };
+  const upd = () => { prev.innerHTML = build(); };
+  $$('[data-sig]', s).forEach((i) => i.addEventListener('input', upd)); upd();
+  $('[data-sig-copy]', s)?.addEventListener('click', async (ev) => {
+    const btn = ev.currentTarget as HTMLElement; const html = build();
+    try {
+      await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([html], { type: 'text/html' }), 'text/plain': new Blob([prev.innerText], { type: 'text/plain' }) })]);
+    } catch {
+      const r = document.createRange(); r.selectNodeContents(prev); const sel = getSelection()!; sel.removeAllRanges(); sel.addRange(r); document.execCommand('copy'); sel.removeAllRanges();
+    }
+    flash(btn);
+  });
+});
+
+export {};

@@ -7,7 +7,7 @@ let errors = 0, warns = 0;
 const err = (m) => { errors++; console.error('✗ ' + m); };
 const warn = (m) => { warns++; console.warn('⚠ ' + m); };
 const BIDI = /[‪-‮⁦-⁩]/;
-const KNOWN = ['color-palette','color-usage','contrast-matrix','logo-grid','clear-space','type-specimen','type-tester','type-scale','easing','model-viewer','material-grid','light-setup','camera-preset','render-preset','download','do-dont','values','timeline','spectrum','quote','placeholder','image-grid','note'];
+const KNOWN = ['color-palette','color-usage','color-combos','color-misuse','contrast-matrix','logo-grid','logo-cards','logo-pairs','logo-misuse','clear-space','type-specimen','type-tester','type-scale','easing','motion-demos','layout-grid','patterns','icon-set','icon-grid','icon-sizes','mockup','dither-maker','model-viewer','material-grid','light-setup','camera-preset','render-preset','download','do-dont','values','timeline','spectrum','quote','placeholder','proposal','image-grid','gallery','note','principles','rules'];
 
 for (const id of fs.readdirSync(path.join(root, 'brands'))) {
   const dir = path.join(root, 'brands', id);

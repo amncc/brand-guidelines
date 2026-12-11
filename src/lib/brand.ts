@@ -19,13 +19,15 @@ export const BrandSchema = z.object({
     name: L, tagline: L.optional(),
     languages: z.array(z.enum(['fa', 'en'])), defaultLanguage: z.enum(['fa', 'en']),
     version: z.string(), updated: z.union([z.string(), z.date()]),
-    website: z.string().optional(), favicon: z.string().optional(),
+    website: z.string().optional(), favicon: z.string().optional(), mark: z.string().optional(),
+    social: z.record(z.string(), z.string()).optional(),
     contact: z.object({ email: z.string() }).passthrough().optional(),
   }),
   theme: z.object({
     mode: z.enum(['dark', 'light']),
     background: ThemeColor, surface: ThemeColor, text: ThemeColor, muted: ThemeColor, accent: ThemeColor,
     cover: z.object({ type: z.enum(['image', 'video', 'gradient', 'dither', '3d']), src: z.string().optional(), colors: z.array(z.string()).optional() }),
+    hero: z.array(z.array(z.string()).min(2)).optional(),   // جفت‌رنگ‌های دیتر هیروی فصل‌ها (چرخشی)
     fontRoles: z.object({ display: z.object({ fa: z.string(), en: z.string() }), body: z.object({ fa: z.string(), en: z.string() }), mono: z.string() }),
     radius: z.number().default(0),
     layout: z.enum(['two-column', 'single']).default('two-column'),
@@ -46,7 +48,9 @@ export const BrandSchema = z.object({
     })),
     typeScale: z.array(z.object({ id: z.string(), role: z.enum(['display', 'body']), size: z.number(), weight: z.number(), leading: z.object({ fa: z.number(), en: z.number() }) })),
     motion: z.object({ easings: z.array(z.object({ id: z.string(), name: L, bezier: z.array(z.number()).length(4), durations: z.record(z.string(), z.number()), placeholder: z.boolean().optional() })) }),
-    logos: z.array(z.object({ id: z.string(), name: L, files: z.record(z.string(), z.string()), minSize: z.object({ px: z.number(), mm: z.number().optional() }).optional(), clearSpace: z.string().optional(), primaryScript: z.enum(['fa', 'en']).optional(), placeholder: z.boolean().optional() })),
+    logos: z.array(z.object({ id: z.string(), name: L, files: z.record(z.string(), z.string()),
+      pattern: z.string().optional(), variants: z.array(z.object({ color: z.string(), on: z.string() })).optional(), pairs: z.array(z.string()).optional(), note: L.optional(), minSize: z.object({ px: z.number(), mm: z.number().optional() }).optional(), clearSpace: z.string().optional(), primaryScript: z.enum(['fa', 'en']).optional(), placeholder: z.boolean().optional() })),
+    patterns: z.array(z.object({ id: z.string(), colors: z.array(z.string()).min(2) })).default([]),
     materials: z.array(z.object({ id: z.string(), name: L, baseColor: Ref, roughness: z.number(), metallic: z.number(), ior: z.number().optional(), transmission: z.number().optional(), preview: z.string().optional(), placeholder: z.boolean().optional() })).default([]),
     lights: z.array(z.any()).default([]),
     cameras: z.array(z.any()).default([]),
@@ -145,3 +149,9 @@ export function contrast(a: string, b: string) {
   return (x + 0.05) / (y + 0.05);
 }
 export const linearRgb = (hex: string) => hexToRgb(hex).map((c) => +lin(c).toFixed(4));
+
+// فایل یک نسخه‌ی رنگی لوگو (pattern با {color})
+export function logoFile(lg: Brand['tokens']['logos'][number], colorId?: string) {
+  return colorId && lg.pattern ? lg.pattern.replace('{color}', colorId) : lg.files.svg;
+}
+export const hexOf = (b: Brand, id: string) => color(b, id).hex;
